@@ -35,8 +35,8 @@ export const AppDataSource = new DataSource({
         ? [`${__dirname}/**/migrations/*.{ts,js}`]
         : [join(__dirname, '../dist/**/migrations/*.{ts,js}')],
     extra: {
-        max: 5, // limite enxuto de conexões por instância
-        min: 1,
+        max: environment === "local" ? 5 : 2, // limite enxuto por instância serverless para não esgotar memória/conexões no PostgreSQL
+        min: 0, // não mantém conexões ociosas presas quando a função serverless congela
         idleTimeoutMillis: 10000, // fecha conexões ociosas após 10s
         connectionTimeoutMillis: 10000, // timeout de 10s para adquirir conexão
     },

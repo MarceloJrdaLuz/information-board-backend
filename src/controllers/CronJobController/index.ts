@@ -101,27 +101,34 @@ class CronJobController {
         const monthsListReports = getMonthsOld(3)
         const monthsListMeetingAssistance = getMonthsOld(4)
 
-        const reports = await reportRepository.find()
-        const meetingAssistance = await meetingAssistanceRepository.find()
+        if (monthsListMeetingAssistance.length > 0) {
+            const deleteAssistanceResult = await meetingAssistanceRepository
+                .createQueryBuilder()
+                .delete()
+                .where("LOWER(CAST(month AS text)) || ' ' || year IN (:...months)", {
+                    months: monthsListMeetingAssistance,
+                })
+                .execute()
 
-        const filterMeetingAssistance = meetingAssistance.filter(meet => {
-            const meetingAssitance = `${meet.month.toLowerCase()} ${meet.year}`
-            return monthsListMeetingAssistance.includes(meetingAssitance)
-        })
-
-        const filterReports = reports.filter(report => {
-            const reportMonthYear = `${report.month.toLowerCase()} ${report.year}`
-            return monthsListReports.includes(reportMonthYear)
-        })
-
-        if (filterMeetingAssistance.length > 0) {
-            console.log(`${filterMeetingAssistance.length} Meeting Assistance records were deleted`)
-            await meetingAssistanceRepository.remove(filterMeetingAssistance)
+            if (deleteAssistanceResult.affected) {
+                console.log(`${deleteAssistanceResult.affected} Meeting Assistance records were deleted`)
+            }
         }
-        if (filterReports.length > 0) {
-            console.log(`${filterReports.length} Reports records were deleted`)
-            await reportRepository.remove(filterReports)
+
+        if (monthsListReports.length > 0) {
+            const deleteReportsResult = await reportRepository
+                .createQueryBuilder()
+                .delete()
+                .where("LOWER(CAST(month AS text)) || ' ' || year IN (:...months)", {
+                    months: monthsListReports,
+                })
+                .execute()
+
+            if (deleteReportsResult.affected) {
+                console.log(`${deleteReportsResult.affected} Reports records were deleted`)
+            }
         }
+
         res.send()
     }
 
@@ -931,27 +938,27 @@ class CronJobController {
                     .where("publisher.situation = :situation", { situation: Situation.Ativo })
                     .getMany()
 
+                // Busca em lote apenas os IDs dos publicadores que já enviaram o relatório do mês de referência
+                const submittedReports = await reportRepository
+                    .createQueryBuilder("report")
+                    .select("report.publisher_id", "publisherId")
+                    .where("report.month = :month", { month: targetMonthName })
+                    .andWhere("TRIM(report.year) = :year", { year: targetYear.trim() })
+                    .getRawMany<{ publisherId: string }>()
+
+                const submittedPublisherIds = new Set(
+                    submittedReports.map(r => r.publisherId).filter(Boolean)
+                )
+
                 for (const user of usersWithPush) {
                     if (!user.publisher) continue
 
-                    // Verifica se já enviou o relatório para o mês de referência (case-insensitive)
-                    const pubReports = await reportRepository.find({
-                        where: {
-                            publisher: { id: user.publisher.id },
-                        },
-                    })
-
-                    const existingReport = pubReports.find(
-                        r =>
-                            r.year?.toString().trim() === targetYear.trim() &&
-                            r.month?.toString().trim().toLowerCase() === targetMonthName.toLowerCase()
-                    )
-
                     // Se já enviou o relatório, não envia notificação
-                    if (existingReport) continue
+                    if (submittedPublisherIds.has(user.publisher.id)) continue
 
                     // Verifica a última notificação de relatório deste usuário
                     const lastReportNotification = await notificationRepository.findOne({
+                        select: ["id", "created_at"],
                         where: {
                             user_id: user.id,
                             type: NotificationType.REPORT,
