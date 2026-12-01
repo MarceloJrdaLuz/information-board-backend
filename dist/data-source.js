@@ -31,8 +31,8 @@ exports.AppDataSource = new typeorm_1.DataSource({
         ? [`${__dirname}/**/migrations/*.{ts,js}`]
         : [(0, path_1.join)(__dirname, '../dist/**/migrations/*.{ts,js}')],
     extra: {
-        max: 5,
-        min: 1,
+        max: environment === "local" ? 5 : 2,
+        min: 0,
         idleTimeoutMillis: 10000,
         connectionTimeoutMillis: 10000, // timeout de 10s para adquirir conexão
     },
