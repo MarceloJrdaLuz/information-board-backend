@@ -7,6 +7,8 @@ exports.MidweekScheduleController = void 0;
 const adm_zip_1 = __importDefault(require("adm-zip"));
 const dayjs_1 = __importDefault(require("dayjs"));
 require("dayjs/locale/pt-br");
+const isoWeek_1 = __importDefault(require("dayjs/plugin/isoWeek"));
+dayjs_1.default.extend(isoWeek_1.default);
 const MidweekMeetingPart_1 = require("../../entities/MidweekMeetingPart");
 const api_errors_1 = require("../../helpers/api-errors");
 const publisherMidweekQualificationRepository_1 = require("../../repositories/publisherMidweekQualificationRepository");
@@ -254,7 +256,7 @@ class MidweekScheduleController {
                 specialTheme: (matchingEvent === null || matchingEvent === void 0 ? void 0 : matchingEvent.theme) || null,
                 specialLocation: (matchingEvent === null || matchingEvent === void 0 ? void 0 : matchingEvent.location) || null,
                 notes: s.notes || null,
-                isCurrentWeek: (0, dayjs_1.default)().isSame(dateObj, "week") || (0, dayjs_1.default)().isSame((0, dayjs_1.default)(s.weekDate), "week"),
+                isCurrentWeek: (0, dayjs_1.default)().isSame(dateObj, "isoWeek") || (0, dayjs_1.default)().isSame((0, dayjs_1.default)(s.weekDate), "isoWeek"),
                 chairman: getDisplayName(s.chairman, s.custom_chairman_name),
                 openingPrayer: getDisplayName(s.openingPrayer, s.custom_opening_prayer_name),
                 closingPrayer: getDisplayName(s.closingPrayer, s.custom_closing_prayer_name),

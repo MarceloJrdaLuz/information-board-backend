@@ -1,6 +1,9 @@
 import AdmZip from "adm-zip";
 import dayjs from "dayjs";
 import "dayjs/locale/pt-br";
+import isoWeek from "dayjs/plugin/isoWeek";
+
+dayjs.extend(isoWeek);
 import { Request, Response } from "express";
 import { MidweekRoom } from "../../entities/MidweekMeetingPart";
 import { BadRequestError } from "../../helpers/api-errors";
@@ -316,7 +319,7 @@ export class MidweekScheduleController {
                 specialTheme: matchingEvent?.theme || null,
                 specialLocation: matchingEvent?.location || null,
                 notes: s.notes || null,
-                isCurrentWeek: dayjs().isSame(dateObj, "week") || dayjs().isSame(dayjs(s.weekDate), "week"),
+                isCurrentWeek: dayjs().isSame(dateObj, "isoWeek") || dayjs().isSame(dayjs(s.weekDate), "isoWeek"),
                 chairman: getDisplayName(s.chairman, s.custom_chairman_name),
                 openingPrayer: getDisplayName(s.openingPrayer, s.custom_opening_prayer_name),
                 closingPrayer: getDisplayName(s.closingPrayer, s.custom_closing_prayer_name),

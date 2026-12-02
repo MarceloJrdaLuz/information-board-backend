@@ -65,8 +65,9 @@ class MidweekScheduleService {
         });
         const schedulesToReturn = [];
         for (const wbWeek of workbookWeeks) {
-            const weekDayjs = (0, dayjs_1.default)(wbWeek.weekDate);
-            const isWeekInMonth = weekDayjs.month() + 1 === month && weekDayjs.year() === year;
+            const weekStart = (0, dayjs_1.default)(wbWeek.weekDate).startOf('day');
+            const weekEnd = weekStart.add(6, 'day').endOf('day');
+            const isWeekInMonth = weekStart.isSameOrBefore(endDate) && weekEnd.isSameOrAfter(startDate);
             if (existingMap.has(wbWeek.weekDate)) {
                 const existing = existingMap.get(wbWeek.weekDate);
                 if (isWeekInMonth) {
