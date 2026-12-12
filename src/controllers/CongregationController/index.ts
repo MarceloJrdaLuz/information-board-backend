@@ -466,10 +466,23 @@ class CongregationController {
         const userReq = await userRepository.findOne({
             where: {
                 id: requestUser.id
-            }
+            },
+            relations: ['congregation']
         })
 
-        const congregation = await congregationRepository.findOneBy({ id: congregation_id })
+        const isSystemAdmin = requestUser.roles?.some(r => r.name === "ADMIN")
+
+        const congregation = await congregationRepository.findOne({
+            where: isSystemAdmin
+                ? { id: congregation_id, type: CongregationType.AUXILIARY }
+                : {
+                    id: congregation_id,
+                    type: CongregationType.AUXILIARY,
+                    creatorCongregation: {
+                        id: userReq?.congregation?.id
+                    }
+                }
+        })
 
         if (!congregation) {
             throw new BadRequestError(messageErrors.notFound.congregation)
