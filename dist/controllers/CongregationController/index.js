@@ -378,15 +378,28 @@ class CongregationController {
         res.status(201).send(newCongregation);
     }
     async updateAuxiliaryCongregation(req, res) {
+        var _a, _b;
         const { congregation_id } = req.params;
         const { name, number, city, circuit, dayMeetingPublic, hourMeetingPublic, address, latitude, longitude } = req.body;
         const requestUser = await (0, permissions_1.decoder)(req);
         const userReq = await userRepository_1.userRepository.findOne({
             where: {
                 id: requestUser.id
-            }
+            },
+            relations: ['congregation']
         });
-        const congregation = await congregationRepository_1.congregationRepository.findOneBy({ id: congregation_id });
+        const isSystemAdmin = (_a = requestUser.roles) === null || _a === void 0 ? void 0 : _a.some(r => r.name === "ADMIN");
+        const congregation = await congregationRepository_1.congregationRepository.findOne({
+            where: isSystemAdmin
+                ? { id: congregation_id, type: Congregation_1.CongregationType.AUXILIARY }
+                : {
+                    id: congregation_id,
+                    type: Congregation_1.CongregationType.AUXILIARY,
+                    creatorCongregation: {
+                        id: (_b = userReq === null || userReq === void 0 ? void 0 : userReq.congregation) === null || _b === void 0 ? void 0 : _b.id
+                    }
+                }
+        });
         if (!congregation) {
             throw new api_errors_1.BadRequestError(messageErrors_1.messageErrors.notFound.congregation);
         }
