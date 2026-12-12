@@ -396,20 +396,27 @@ class CongregationController {
         const userReq = await userRepository.findOne({
             where: {
                 id: requestUser.id
-            }
+            },
+            relations: ['congregation']
         })
 
-        const congExists = await congregationRepository.findOne({
-            where: [
-                { number },
-                { name, city }
-            ]
-        });
-
-        if (congExists) {
-            if (congExists.number === number) {
+        if (number) {
+            const existingByNumber = await congregationRepository.findOne({ where: { number } });
+            if (existingByNumber) {
                 throw new BadRequestError(`A congregation with number "${number}" already exists.`);
-            } else {
+            }
+        }
+
+        if (userReq?.congregation?.id) {
+            const existingByNameCity = await congregationRepository.findOne({
+                where: {
+                    name,
+                    city,
+                    type: CongregationType.AUXILIARY,
+                    creatorCongregation: { id: userReq.congregation.id }
+                }
+            });
+            if (existingByNameCity) {
                 throw new BadRequestError(`A congregation with name "${name}" already exists in city "${city}".`);
             }
         }
@@ -481,19 +488,38 @@ class CongregationController {
                     creatorCongregation: {
                         id: userReq?.congregation?.id
                     }
-                }
+                },
+            relations: ['creatorCongregation']
         })
 
         if (!congregation) {
             throw new BadRequestError(messageErrors.notFound.congregation)
         }
 
-        const existingCongregation = await congregationRepository.findOne({
-            where: [
-                { number },
-                { name, city }
-            ]
-        });
+        if (number !== undefined && number !== congregation.number) {
+            const existingByNumber = await congregationRepository.findOne({ where: { number } });
+            if (existingByNumber && existingByNumber.id !== congregation_id) {
+                throw new BadRequestError(`A congregation with number "${number}" already exists.`);
+            }
+        }
+
+        const targetName = name ?? congregation.name;
+        const targetCity = city ?? congregation.city;
+        const ownerCongregationId = congregation.creatorCongregation?.id ?? userReq?.congregation?.id;
+
+        if (ownerCongregationId) {
+            const existingByNameCity = await congregationRepository.findOne({
+                where: {
+                    name: targetName,
+                    city: targetCity,
+                    type: CongregationType.AUXILIARY,
+                    creatorCongregation: { id: ownerCongregationId }
+                }
+            });
+            if (existingByNameCity && existingByNameCity.id !== congregation_id) {
+                throw new BadRequestError(`A congregation with name "${targetName}" already exists in city "${targetCity}".`);
+            }
+        }
 
         let latNum: number | undefined = undefined
         let lngNum: number | undefined = undefined
@@ -519,14 +545,6 @@ class CongregationController {
 
         if (latNum !== undefined && lngNum !== undefined) {
             validateCoordinates(latNum, lngNum)
-        }
-
-        if (existingCongregation && existingCongregation.id !== congregation_id) {
-            if (existingCongregation.number === number) {
-                throw new BadRequestError(`A congregation with number "${number}" already exists.`);
-            } else {
-                throw new BadRequestError(`A congregation with name "${name}" already exists in city "${city}".`);
-            }
         }
 
         congregation.name = name ?? congregation.name
