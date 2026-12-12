@@ -62,7 +62,7 @@ function requirePublisher() {
     };
 }
 exports.requirePublisher = requirePublisher;
-function is(role) {
+function is(role, options) {
     const roleAuthorized = async (req, res, next) => {
         var _a, _b, _c, _d, _e, _f, _g;
         const user = await decoder(req);
@@ -76,7 +76,7 @@ function is(role) {
         const userRoles = (_g = user === null || user === void 0 ? void 0 : user.roles) === null || _g === void 0 ? void 0 : _g.map(role => role.name);
         const rolesExists = userRoles === null || userRoles === void 0 ? void 0 : userRoles.some(r => role.includes(r));
         if (rolesExists) {
-            if (userRoles === null || userRoles === void 0 ? void 0 : userRoles.includes("ADMIN")) {
+            if ((userRoles === null || userRoles === void 0 ? void 0 : userRoles.includes("ADMIN")) || (options === null || options === void 0 ? void 0 : options.skipCongregationCheck)) {
                 return next();
             }
             else {

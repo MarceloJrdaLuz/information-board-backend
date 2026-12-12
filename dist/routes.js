@@ -183,8 +183,8 @@ routes.put('/congregation/:congregation_id/photo', (0, permissions_1.is)(['ADMIN
 /* === Congregações auxiliares === */
 routes.get('/auxiliaryCongregations', (0, permissions_1.is)(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController_1.default.getAuxiliaryCongregations);
 routes.post('/auxiliaryCongregations', (0, permissions_1.is)(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController_1.default.createAuxiliaryCongregation);
-routes.patch('/auxiliaryCongregation/:congregation_id', (0, permissions_1.is)(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController_1.default.updateAuxiliaryCongregation);
-routes.delete('/auxiliaryCongregation/:congregation_id', (0, permissions_1.is)(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController_1.default.deleteAuxiliaryCongregation);
+routes.patch('/auxiliaryCongregation/:congregation_id', (0, permissions_1.is)(['ADMIN_CONGREGATION', 'TALK_MANAGER'], { skipCongregationCheck: true }), CongregationController_1.default.updateAuxiliaryCongregation);
+routes.delete('/auxiliaryCongregation/:congregation_id', (0, permissions_1.is)(['ADMIN_CONGREGATION', 'TALK_MANAGER'], { skipCongregationCheck: true }), CongregationController_1.default.deleteAuxiliaryCongregation);
 /* === Grupos de hospitalidade === */
 routes.get('/congregation/:congregation_id/hospitalityGroups', (0, permissions_1.is)(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController_1.default.getHospitalityGroups);
 routes.get('/hospitalityGroup/:hospitalityGroup_id', (0, permissions_1.is)(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController_1.default.getHospitalityGroup);

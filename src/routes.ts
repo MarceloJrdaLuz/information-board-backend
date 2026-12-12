@@ -208,8 +208,8 @@ routes.put('/congregation/:congregation_id/photo', is(['ADMIN', 'ADMIN_CONGREGAT
 /* === Congregações auxiliares === */
 routes.get('/auxiliaryCongregations', is(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController.getAuxiliaryCongregations)
 routes.post('/auxiliaryCongregations', is(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController.createAuxiliaryCongregation)
-routes.patch('/auxiliaryCongregation/:congregation_id', is(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController.updateAuxiliaryCongregation)
-routes.delete('/auxiliaryCongregation/:congregation_id', is(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController.deleteAuxiliaryCongregation)
+routes.patch('/auxiliaryCongregation/:congregation_id', is(['ADMIN_CONGREGATION', 'TALK_MANAGER'], { skipCongregationCheck: true }), CongregationController.updateAuxiliaryCongregation)
+routes.delete('/auxiliaryCongregation/:congregation_id', is(['ADMIN_CONGREGATION', 'TALK_MANAGER'], { skipCongregationCheck: true }), CongregationController.deleteAuxiliaryCongregation)
 
 /* === Grupos de hospitalidade === */
 routes.get('/congregation/:congregation_id/hospitalityGroups', is(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController.getHospitalityGroups)

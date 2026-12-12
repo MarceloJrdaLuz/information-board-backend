@@ -74,7 +74,7 @@ export function requirePublisher() {
     }
 }
 
-export function is(role: string[]) {
+export function is(role: string[], options?: { skipCongregationCheck?: boolean }) {
     const roleAuthorized = async (req: Request, res: Response, next: NextFunction) => {
         const user = await decoder(req)
 
@@ -91,7 +91,7 @@ export function is(role: string[]) {
         const rolesExists = userRoles?.some(r => role.includes(r))
 
         if (rolesExists) {
-            if (userRoles?.includes("ADMIN")) {
+            if (userRoles?.includes("ADMIN") || options?.skipCongregationCheck) {
                 return next()
             } else {
                 // se for admin_congregation, precisa pertencer à congregação
