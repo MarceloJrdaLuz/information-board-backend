@@ -319,24 +319,31 @@ class CongregationController {
         }
     }
     async createAuxiliaryCongregation(req, res) {
+        var _a;
         const { name, number, city, circuit, dayMeetingPublic, hourMeetingPublic, address, latitude, longitude } = req.body;
         const requestUser = await (0, permissions_1.decoder)(req);
         const userReq = await userRepository_1.userRepository.findOne({
             where: {
                 id: requestUser.id
-            }
+            },
+            relations: ['congregation']
         });
-        const congExists = await congregationRepository_1.congregationRepository.findOne({
-            where: [
-                { number },
-                { name, city }
-            ]
-        });
-        if (congExists) {
-            if (congExists.number === number) {
+        if (number) {
+            const existingByNumber = await congregationRepository_1.congregationRepository.findOne({ where: { number } });
+            if (existingByNumber) {
                 throw new api_errors_1.BadRequestError(`A congregation with number "${number}" already exists.`);
             }
-            else {
+        }
+        if ((_a = userReq === null || userReq === void 0 ? void 0 : userReq.congregation) === null || _a === void 0 ? void 0 : _a.id) {
+            const existingByNameCity = await congregationRepository_1.congregationRepository.findOne({
+                where: {
+                    name,
+                    city,
+                    type: Congregation_1.CongregationType.AUXILIARY,
+                    creatorCongregation: { id: userReq.congregation.id }
+                }
+            });
+            if (existingByNameCity) {
                 throw new api_errors_1.BadRequestError(`A congregation with name "${name}" already exists in city "${city}".`);
             }
         }
@@ -378,7 +385,7 @@ class CongregationController {
         res.status(201).send(newCongregation);
     }
     async updateAuxiliaryCongregation(req, res) {
-        var _a, _b;
+        var _a, _b, _c, _d, _e;
         const { congregation_id } = req.params;
         const { name, number, city, circuit, dayMeetingPublic, hourMeetingPublic, address, latitude, longitude } = req.body;
         const requestUser = await (0, permissions_1.decoder)(req);
@@ -398,17 +405,34 @@ class CongregationController {
                     creatorCongregation: {
                         id: (_b = userReq === null || userReq === void 0 ? void 0 : userReq.congregation) === null || _b === void 0 ? void 0 : _b.id
                     }
-                }
+                },
+            relations: ['creatorCongregation']
         });
         if (!congregation) {
             throw new api_errors_1.BadRequestError(messageErrors_1.messageErrors.notFound.congregation);
         }
-        const existingCongregation = await congregationRepository_1.congregationRepository.findOne({
-            where: [
-                { number },
-                { name, city }
-            ]
-        });
+        if (number !== undefined && number !== congregation.number) {
+            const existingByNumber = await congregationRepository_1.congregationRepository.findOne({ where: { number } });
+            if (existingByNumber && existingByNumber.id !== congregation_id) {
+                throw new api_errors_1.BadRequestError(`A congregation with number "${number}" already exists.`);
+            }
+        }
+        const targetName = name !== null && name !== void 0 ? name : congregation.name;
+        const targetCity = city !== null && city !== void 0 ? city : congregation.city;
+        const ownerCongregationId = (_d = (_c = congregation.creatorCongregation) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : (_e = userReq === null || userReq === void 0 ? void 0 : userReq.congregation) === null || _e === void 0 ? void 0 : _e.id;
+        if (ownerCongregationId) {
+            const existingByNameCity = await congregationRepository_1.congregationRepository.findOne({
+                where: {
+                    name: targetName,
+                    city: targetCity,
+                    type: Congregation_1.CongregationType.AUXILIARY,
+                    creatorCongregation: { id: ownerCongregationId }
+                }
+            });
+            if (existingByNameCity && existingByNameCity.id !== congregation_id) {
+                throw new api_errors_1.BadRequestError(`A congregation with name "${targetName}" already exists in city "${targetCity}".`);
+            }
+        }
         let latNum = undefined;
         let lngNum = undefined;
         if (latitude !== undefined) {
@@ -429,14 +453,6 @@ class CongregationController {
         }
         if (latNum !== undefined && lngNum !== undefined) {
             (0, validateCoordinates_1.validateCoordinates)(latNum, lngNum);
-        }
-        if (existingCongregation && existingCongregation.id !== congregation_id) {
-            if (existingCongregation.number === number) {
-                throw new api_errors_1.BadRequestError(`A congregation with number "${number}" already exists.`);
-            }
-            else {
-                throw new api_errors_1.BadRequestError(`A congregation with name "${name}" already exists in city "${city}".`);
-            }
         }
         congregation.name = name !== null && name !== void 0 ? name : congregation.name;
         congregation.number = number !== null && number !== void 0 ? number : congregation.number;
