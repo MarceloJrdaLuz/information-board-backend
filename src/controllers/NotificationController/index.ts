@@ -14,19 +14,23 @@ class NotificationController {
         const page = Number(req.query.page) || 1
         const skip = (page - 1) * limit
 
-        const [notifications, total] = await notificationRepository.findAndCount({
-            where: { user_id: user.id },
-            order: { created_at: "DESC" },
-            take: limit,
-            skip,
-        })
+        const [notifications, counts] = await Promise.all([
+            notificationRepository.find({
+                where: { user_id: user.id },
+                order: { created_at: "DESC" },
+                take: limit,
+                skip,
+            }),
+            notificationRepository
+                .createQueryBuilder("n")
+                .select("COUNT(*)::int", "total")
+                .addSelect("COUNT(*) FILTER (WHERE n.read_at IS NULL)::int", "unreadCount")
+                .where("n.user_id = :userId", { userId: user.id })
+                .getRawOne(),
+        ])
 
-        const unreadCount = await notificationRepository.count({
-            where: {
-                user_id: user.id,
-                read_at: IsNull(),
-            },
-        })
+        const total = Number(counts?.total ?? 0)
+        const unreadCount = Number(counts?.unreadCount ?? 0)
 
         return res.json({
             notifications,

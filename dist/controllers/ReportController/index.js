@@ -106,16 +106,13 @@ class ReportController {
         const congregation = await congregationRepository_1.congregationRepository.findOneBy({ id: congregationId });
         if (!congregation)
             throw new api_errors_1.NotFoundError('Congregation was not found');
-        const reports = await reportRepository_1.reportRepository.find({
-            where: {
-                publisher: {
-                    congregation: {
-                        id: congregationId,
-                    },
-                },
-            },
-            relations: ["publisher", "publisher.privilegesRelation", "publisher.privilegesRelation.privilege"],
-        });
+        const reports = await reportRepository_1.reportRepository
+            .createQueryBuilder("report")
+            .innerJoinAndSelect("report.publisher", "publisher")
+            .leftJoinAndSelect("publisher.privilegesRelation", "privilegesRelation")
+            .leftJoinAndSelect("privilegesRelation.privilege", "privilege")
+            .where("publisher.congregation_id = :congregationId", { congregationId })
+            .getMany();
         if (reports.length === 0)
             throw new api_errors_1.NotFoundError('Any report in this congregation was found');
         const response = reports.map(report => ({
@@ -154,16 +151,13 @@ class ReportController {
         const congregation = await congregationRepository_1.congregationRepository.findOneBy({ id: congregationId });
         if (!congregation)
             throw new api_errors_1.NotFoundError('Congregation was not found');
-        const reports = await reportRepository_1.reportRepository.find({
-            where: {
-                publisher: {
-                    congregation: {
-                        id: congregationId,
-                    },
-                },
-            },
-            relations: ["publisher", "publisher.privilegesRelation", "publisher.privilegesRelation.privilege"],
-        });
+        const reports = await reportRepository_1.reportRepository
+            .createQueryBuilder("report")
+            .innerJoinAndSelect("report.publisher", "publisher")
+            .leftJoinAndSelect("publisher.privilegesRelation", "privilegesRelation")
+            .leftJoinAndSelect("privilegesRelation.privilege", "privilege")
+            .where("publisher.congregation_id = :congregationId", { congregationId })
+            .getMany();
         if (reports.length === 0)
             throw new api_errors_1.NotFoundError('Any report in this congregation was found');
         const response = reports.map(report => ({

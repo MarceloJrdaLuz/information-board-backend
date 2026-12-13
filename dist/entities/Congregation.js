@@ -13,6 +13,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Congregation = exports.CongregationType = void 0;
 const typeorm_1 = require("typeorm");
 const enumWeekDays_1 = require("../types/enumWeekDays");
+const CongregationMeetingScheduleHistory_1 = require("./CongregationMeetingScheduleHistory");
 const Document_1 = require("./Document");
 const EmergencyContact_1 = require("./EmergencyContact");
 const Group_1 = require("./Group");
@@ -149,6 +150,10 @@ __decorate([
     (0, typeorm_1.OneToMany)(() => HospitalityWeekend_1.HospitalityWeekend, weekend => weekend.congregation),
     __metadata("design:type", Array)
 ], Congregation.prototype, "hospitalityWeekends", void 0);
+__decorate([
+    (0, typeorm_1.OneToMany)(() => CongregationMeetingScheduleHistory_1.CongregationMeetingScheduleHistory, history => history.congregation),
+    __metadata("design:type", Array)
+], Congregation.prototype, "meetingScheduleHistory", void 0);
 __decorate([
     (0, typeorm_1.Column)({ type: "boolean", default: false }),
     __metadata("design:type", Boolean)

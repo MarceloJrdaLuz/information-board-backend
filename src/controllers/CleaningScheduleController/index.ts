@@ -15,6 +15,7 @@ import { cleaningGroupUnavailabilityRepository } from "../../repositories/cleani
 import { cleaningScheduleConfigRepository } from "../../repositories/cleaningScheduleConfigRepository";
 import { cleaningScheduleRepository } from "../../repositories/cleaningScheduleRepository";
 import { congregationRepository } from "../../repositories/congregationRepository";
+import { resolveMeetingConfigForDate } from "../../helpers/resolveMeetingConfig";
 import { specialEventRepository } from "../../repositories/specialEventRepository";
 import { userRepository } from "../../repositories/userRepository";
 import { CleaningScheduleMode } from "../../types/cleaning";
@@ -47,7 +48,8 @@ class CleaningScheduleController {
             return res.status(400).json({ message: "end must be after start" });
 
         const congregation = await congregationRepository.findOne({
-            where: { id: congregation_id }
+            where: { id: congregation_id },
+            relations: ["meetingScheduleHistory"]
         });
 
         if (!congregation)
@@ -232,8 +234,15 @@ class CleaningScheduleController {
 
             while (current.isSameOrBefore(endDate)) {
                 const weekday = current.isoWeekday();
+                const dayConfig = resolveMeetingConfigForDate(congregation, current);
+                const activeMidweekDay = dayConfig.dayMeetingLifeAndMinistary
+                    ? convertMeetingDayPortugueseToIso(dayConfig.dayMeetingLifeAndMinistary)
+                    : midweekDay;
+                const activeEndweekDay = dayConfig.dayMeetingPublic
+                    ? convertMeetingDayPortugueseToIso(dayConfig.dayMeetingPublic)
+                    : endweekDay;
 
-                if (weekday === midweekDay) {
+                if (weekday === activeMidweekDay) {
                     const dateStr = current.format("YYYY-MM-DD");
 
                     if (!exceptionDates.has(dateStr)) {
@@ -255,7 +264,7 @@ class CleaningScheduleController {
 
                         lastAssignedMidweek.set(chosen.id, current.valueOf());
                     }
-                } else if (weekday === endweekDay) {
+                } else if (weekday === activeEndweekDay) {
                     const dateStr = current.format("YYYY-MM-DD");
 
                     if (!exceptionDates.has(dateStr)) {

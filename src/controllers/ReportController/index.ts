@@ -124,16 +124,13 @@ class ReportController {
 
     if (!congregation) throw new NotFoundError('Congregation was not found')
 
-    const reports = await reportRepository.find({
-      where: {
-        publisher: {
-          congregation: {
-            id: congregationId,
-          },
-        },
-      },
-      relations: ["publisher", "publisher.privilegesRelation", "publisher.privilegesRelation.privilege"],
-    })
+    const reports = await reportRepository
+      .createQueryBuilder("report")
+      .innerJoinAndSelect("report.publisher", "publisher")
+      .leftJoinAndSelect("publisher.privilegesRelation", "privilegesRelation")
+      .leftJoinAndSelect("privilegesRelation.privilege", "privilege")
+      .where("publisher.congregation_id = :congregationId", { congregationId })
+      .getMany()
 
     if (reports.length === 0) throw new NotFoundError('Any report in this congregation was found')
 
@@ -179,16 +176,13 @@ class ReportController {
 
     if (!congregation) throw new NotFoundError('Congregation was not found')
 
-    const reports = await reportRepository.find({
-      where: {
-        publisher: {
-          congregation: {
-            id: congregationId,
-          },
-        },
-      },
-      relations: ["publisher", "publisher.privilegesRelation", "publisher.privilegesRelation.privilege"],
-    })
+    const reports = await reportRepository
+      .createQueryBuilder("report")
+      .innerJoinAndSelect("report.publisher", "publisher")
+      .leftJoinAndSelect("publisher.privilegesRelation", "privilegesRelation")
+      .leftJoinAndSelect("privilegesRelation.privilege", "privilege")
+      .where("publisher.congregation_id = :congregationId", { congregationId })
+      .getMany()
 
     if (reports.length === 0) throw new NotFoundError('Any report in this congregation was found')
 

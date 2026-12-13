@@ -7,6 +7,7 @@ import { WeekendSchedule } from "../../entities/WeekendSchedule"
 import { normalize } from "../../functions/normalize"
 import { BadRequestError, NotFoundError } from "../../helpers/api-errors"
 import { filterExternalTalksForWeekend, isCurrentWeekend } from "../../helpers/handleWeekend"
+import { resolveMeetingConfigForDate } from "../../helpers/resolveMeetingConfig"
 import { messageErrors } from "../../helpers/messageErrors"
 import { monthNames } from "../../helpers/months"
 import { congregationRepository } from "../../repositories/congregationRepository"
@@ -279,7 +280,10 @@ class WeekendScheduleController {
       order: { date: "ASC" },
     })
 
-    const congregation = await congregationRepository.findOne({ where: { id: congregation_id } })
+    const congregation = await congregationRepository.findOne({
+      where: { id: congregation_id },
+      relations: ["meetingScheduleHistory"]
+    })
     const specialEvents = await specialEventRepository.find({
       where: {
         congregation: { id: congregation_id }
@@ -292,7 +296,7 @@ class WeekendScheduleController {
         se.startDate,
         se.endDate,
         se.affectsWholeWeek,
-        congregation?.dayMeetingPublic
+        resolveMeetingConfigForDate(congregation, se.startDate).dayMeetingPublic
       )
       for (const d of dates) {
         activeSpecialDates.set(d, { title: se.title, cancelMeeting: Boolean(se.cancelWeekendMeeting) });
@@ -423,7 +427,10 @@ class WeekendScheduleController {
       order: { date: "ASC" },
     })
 
-    const congregation = await congregationRepository.findOne({ where: { id: congregation_id } })
+    const congregation = await congregationRepository.findOne({
+      where: { id: congregation_id },
+      relations: ["meetingScheduleHistory"]
+    })
     const specialEvents = await specialEventRepository.find({
       where: {
         congregation: { id: congregation_id }
@@ -436,7 +443,7 @@ class WeekendScheduleController {
         se.startDate,
         se.endDate,
         se.affectsWholeWeek,
-        congregation?.dayMeetingPublic
+        resolveMeetingConfigForDate(congregation, se.startDate).dayMeetingPublic
       )
       for (const d of dates) {
         activeSpecialDates.set(d, { title: se.title, cancelMeeting: Boolean(se.cancelWeekendMeeting) });
@@ -540,7 +547,12 @@ class WeekendScheduleController {
       const assignments = hospitality.filter(assign => moment(assign.weekend.date).isSame(date, "day"))
 
       const matchingEvent = specialEvents.find(se => {
-        const dates = getAffectedWeekendDates(se.startDate, se.endDate, se.affectsWholeWeek, congregation?.dayMeetingPublic)
+        const dates = getAffectedWeekendDates(
+          se.startDate,
+          se.endDate,
+          se.affectsWholeWeek,
+          resolveMeetingConfigForDate(congregation, se.startDate).dayMeetingPublic
+        )
         return dates.includes(s.date)
       })
 

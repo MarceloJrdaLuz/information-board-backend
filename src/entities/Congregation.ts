@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm"
 import { EndweekDays, MidweekDays } from "../types/enumWeekDays"
+import { CongregationMeetingScheduleHistory } from "./CongregationMeetingScheduleHistory"
 import { Document } from "./Document"
 import { EmergencyContact } from "./EmergencyContact"
 import { Group } from "./Group"
@@ -107,6 +108,9 @@ export class Congregation {
 
   @OneToMany(() => HospitalityWeekend, weekend => weekend.congregation)
   hospitalityWeekends: HospitalityWeekend[]
+
+  @OneToMany(() => CongregationMeetingScheduleHistory, history => history.congregation)
+  meetingScheduleHistory: CongregationMeetingScheduleHistory[]
 
   @Column({ type: "boolean", default: false })
   has_active_consent: boolean

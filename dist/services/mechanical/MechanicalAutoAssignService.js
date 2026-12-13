@@ -10,6 +10,7 @@ const isoWeek_1 = __importDefault(require("dayjs/plugin/isoWeek"));
 const midweekEnums_1 = require("../../entities/midweekEnums");
 const Publisher_1 = require("../../entities/Publisher");
 const cleaningFunctions_1 = require("../../functions/cleaningFunctions");
+const resolveMeetingConfig_1 = require("../../helpers/resolveMeetingConfig");
 const congregationRepository_1 = require("../../repositories/congregationRepository");
 const mechanicalAssignmentRepository_1 = require("../../repositories/mechanicalAssignmentRepository");
 const mechanicalScheduleRepository_1 = require("../../repositories/mechanicalScheduleRepository");
@@ -28,7 +29,7 @@ class MechanicalAutoAssignService {
         var _a;
         const congregation = await congregationRepository_1.congregationRepository.findOne({
             where: { id: congregationId },
-            relations: ["watchtowerConductor"]
+            relations: ["watchtowerConductor", "meetingScheduleHistory"]
         });
         if (!congregation) {
             throw new Error("Congregação não encontrada.");
@@ -94,9 +95,17 @@ class MechanicalAutoAssignService {
         let currentWeekMonday = firstMonday.clone();
         while (currentWeekMonday.isBefore(lastSunday)) {
             const weekStartDate = currentWeekMonday.format("YYYY-MM-DD");
+            const weekMidweekConfig = (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(congregation, currentWeekMonday);
+            const weekWeekendConfig = (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(congregation, currentWeekMonday.endOf("isoWeek"));
+            const weekMidweekDay = weekMidweekConfig.dayMeetingLifeAndMinistary
+                ? (0, cleaningFunctions_1.convertMeetingDayPortugueseToIso)(weekMidweekConfig.dayMeetingLifeAndMinistary)
+                : midweekDay;
+            const weekEndweekDay = weekWeekendConfig.dayMeetingPublic
+                ? (0, cleaningFunctions_1.convertMeetingDayPortugueseToIso)(weekWeekendConfig.dayMeetingPublic)
+                : endweekDay;
             // Datas exatas das duas reuniões dessa semana
-            const midweekMeetingDate = currentWeekMonday.isoWeekday(midweekDay).format("YYYY-MM-DD");
-            const weekendMeetingDate = currentWeekMonday.isoWeekday(endweekDay).format("YYYY-MM-DD");
+            const midweekMeetingDate = currentWeekMonday.isoWeekday(weekMidweekDay).format("YYYY-MM-DD");
+            const weekendMeetingDate = currentWeekMonday.isoWeekday(weekEndweekDay).format("YYYY-MM-DD");
             // ⚠️ REGRA DO PRESIDENTE DO MEIO DE SEMANA:
             // Busca o presidente do meio de semana para esta semana
             const midweekSchedule = await midweekScheduleRepository_1.midweekScheduleRepository.findOne({

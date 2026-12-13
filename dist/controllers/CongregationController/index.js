@@ -13,6 +13,7 @@ const messageErrors_1 = require("../../helpers/messageErrors");
 const permissions_1 = require("../../middlewares/permissions");
 const firebaseStorage_1 = require("../../provider/firebaseStorage");
 const congregationRepository_1 = require("../../repositories/congregationRepository");
+const congregationMeetingScheduleHistoryRepository_1 = require("../../repositories/congregationMeetingScheduleHistoryRepository");
 const groupRepository_1 = require("../../repositories/groupRepository");
 const publisherRepository_1 = require("../../repositories/publisherRepository");
 const speakerRepository_1 = require("../../repositories/speakerRepository");
@@ -271,9 +272,13 @@ class CongregationController {
                 number,
                 type: Congregation_1.CongregationType.SYSTEM
             },
+            relations: ['meetingScheduleHistory']
         });
         if (!congExists) {
             throw new api_errors_1.NotFoundError(messageErrors_1.messageErrors.notFound.congregation);
+        }
+        if (congExists.meetingScheduleHistory) {
+            congExists.meetingScheduleHistory.sort((a, b) => String(a.effectiveFrom).localeCompare(String(b.effectiveFrom)));
         }
         const groups = await groupRepository_1.groupRepository.find({
             where: {
@@ -528,6 +533,68 @@ class CongregationController {
         }
         congregation.watchtowerConductor = publisher;
         await congregationRepository_1.congregationRepository.save(congregation);
+        return res.status(200).end();
+    }
+    async listMeetingScheduleHistory(req, res) {
+        const { congregation_id } = req.params;
+        const history = await congregationMeetingScheduleHistoryRepository_1.congregationMeetingScheduleHistoryRepository.find({
+            where: { congregation: { id: congregation_id } },
+            order: { effectiveFrom: "ASC" }
+        });
+        return res.status(200).json(history);
+    }
+    async upsertMeetingScheduleHistory(req, res) {
+        var _a, _b, _c, _d;
+        const { congregation_id } = req.params;
+        const { effectiveFrom, dayMeetingLifeAndMinistary, hourMeetingLifeAndMinistary, dayMeetingPublic, hourMeetingPublic } = req.body;
+        if (!effectiveFrom || !/^\d{4}-\d{2}-\d{2}$/.test(String(effectiveFrom))) {
+            throw new api_errors_1.BadRequestError("Valid effectiveFrom (YYYY-MM-DD) is required");
+        }
+        const congregation = await congregationRepository_1.congregationRepository.findOneBy({ id: congregation_id });
+        if (!congregation) {
+            throw new api_errors_1.NotFoundError(messageErrors_1.messageErrors.notFound.congregation);
+        }
+        let entry = await congregationMeetingScheduleHistoryRepository_1.congregationMeetingScheduleHistoryRepository.findOne({
+            where: {
+                congregation: { id: congregation_id },
+                effectiveFrom: String(effectiveFrom)
+            }
+        });
+        if (!entry) {
+            entry = congregationMeetingScheduleHistoryRepository_1.congregationMeetingScheduleHistoryRepository.create({
+                congregation,
+                effectiveFrom: String(effectiveFrom),
+                dayMeetingLifeAndMinistary: (_a = dayMeetingLifeAndMinistary !== null && dayMeetingLifeAndMinistary !== void 0 ? dayMeetingLifeAndMinistary : congregation.dayMeetingLifeAndMinistary) !== null && _a !== void 0 ? _a : null,
+                hourMeetingLifeAndMinistary: (_b = hourMeetingLifeAndMinistary !== null && hourMeetingLifeAndMinistary !== void 0 ? hourMeetingLifeAndMinistary : congregation.hourMeetingLifeAndMinistary) !== null && _b !== void 0 ? _b : null,
+                dayMeetingPublic: (_c = dayMeetingPublic !== null && dayMeetingPublic !== void 0 ? dayMeetingPublic : congregation.dayMeetingPublic) !== null && _c !== void 0 ? _c : null,
+                hourMeetingPublic: (_d = hourMeetingPublic !== null && hourMeetingPublic !== void 0 ? hourMeetingPublic : congregation.hourMeetingPublic) !== null && _d !== void 0 ? _d : null,
+            });
+        }
+        else {
+            if (dayMeetingLifeAndMinistary !== undefined)
+                entry.dayMeetingLifeAndMinistary = dayMeetingLifeAndMinistary;
+            if (hourMeetingLifeAndMinistary !== undefined)
+                entry.hourMeetingLifeAndMinistary = hourMeetingLifeAndMinistary;
+            if (dayMeetingPublic !== undefined)
+                entry.dayMeetingPublic = dayMeetingPublic;
+            if (hourMeetingPublic !== undefined)
+                entry.hourMeetingPublic = hourMeetingPublic;
+        }
+        const saved = await congregationMeetingScheduleHistoryRepository_1.congregationMeetingScheduleHistoryRepository.save(entry);
+        return res.status(200).json(saved);
+    }
+    async deleteMeetingScheduleHistory(req, res) {
+        const { congregation_id, history_id } = req.params;
+        const entry = await congregationMeetingScheduleHistoryRepository_1.congregationMeetingScheduleHistoryRepository.findOne({
+            where: {
+                id: history_id,
+                congregation: { id: congregation_id }
+            }
+        });
+        if (!entry) {
+            throw new api_errors_1.NotFoundError("Meeting schedule history entry not found");
+        }
+        await congregationMeetingScheduleHistoryRepository_1.congregationMeetingScheduleHistoryRepository.remove(entry);
         return res.status(200).end();
     }
 }

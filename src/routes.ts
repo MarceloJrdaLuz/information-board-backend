@@ -204,6 +204,9 @@ routes.put('/congregation/:congregation_id', is(['ADMIN', 'ADMIN_CONGREGATION'])
 routes.post('/congregation/:congregation_id/speakerCoordinator/:publisher_id', is(['ADMIN_CONGREGATION']), CongregationController.addAndUpdateSpeakerCoordinator)
 routes.post('/congregation/:congregation_id/watchtowerConductor/:publisher_id', is(['ADMIN_CONGREGATION']), CongregationController.addAndUpdateWatchtowerConductor)
 routes.put('/congregation/:congregation_id/photo', is(['ADMIN', 'ADMIN_CONGREGATION']), uploadFile.single('image'), CongregationController.uploadCongregationPhoto)
+routes.get('/congregation/:congregation_id/meeting-schedule-history', is(['ADMIN', 'ADMIN_CONGREGATION']), CongregationController.listMeetingScheduleHistory)
+routes.post('/congregation/:congregation_id/meeting-schedule-history', is(['ADMIN', 'ADMIN_CONGREGATION']), CongregationController.upsertMeetingScheduleHistory)
+routes.delete('/congregation/:congregation_id/meeting-schedule-history/:history_id', is(['ADMIN', 'ADMIN_CONGREGATION']), CongregationController.deleteMeetingScheduleHistory)
 
 /* === Congregações auxiliares === */
 routes.get('/auxiliaryCongregations', is(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController.getAuxiliaryCongregations)
