@@ -18,6 +18,7 @@ import { specialEventRepository } from "../../repositories/specialEventRepositor
 import { MechanicalMeetingType, MechanicalRole as RoleEnum } from "../../types/mechanical";
 import { PrivilegeCode } from "../../types/privileges";
 import { hasPrivilege } from "../../helpers/publisherPrivilegeHelper";
+import { resolveMeetingConfigForDate } from "../../helpers/resolveMeetingConfig";
 
 dayjs.extend(isBetween);
 
@@ -84,7 +85,8 @@ export class MechanicalScheduleService {
         const lastWeekSunday = endOfMonth.endOf("isoWeek").format("YYYY-MM-DD");
 
         const congregation = await congregationRepository.findOne({
-            where: { id: congregationId }
+            where: { id: congregationId },
+            relations: ["meetingScheduleHistory"]
         });
 
         const midweekDayOfWeek = congregation?.dayMeetingLifeAndMinistary
@@ -135,8 +137,16 @@ export class MechanicalScheduleService {
 
         for (const weekStartDate of allWeekKeys) {
             const monday = dayjs(weekStartDate);
-            const expectedMidweekDate = monday.isoWeekday(midweekDayOfWeek).format("YYYY-MM-DD");
-            const expectedWeekendDate = monday.isoWeekday(weekendDayOfWeek).format("YYYY-MM-DD");
+            const midweekConfig = resolveMeetingConfigForDate(congregation, monday);
+            const weekendConfig = resolveMeetingConfigForDate(congregation, monday.endOf("isoWeek"));
+            const weekMidweekDay = midweekConfig.dayMeetingLifeAndMinistary
+                ? convertMeetingDayPortugueseToIso(midweekConfig.dayMeetingLifeAndMinistary)
+                : 3;
+            const weekWeekendDay = weekendConfig.dayMeetingPublic
+                ? convertMeetingDayPortugueseToIso(weekendConfig.dayMeetingPublic)
+                : 7;
+            const expectedMidweekDate = monday.isoWeekday(weekMidweekDay).format("YYYY-MM-DD");
+            const expectedWeekendDate = monday.isoWeekday(weekWeekendDay).format("YYYY-MM-DD");
 
             const weekScheds = schedules.filter(s => s.weekStartDate === weekStartDate);
 
@@ -287,16 +297,22 @@ export class MechanicalScheduleService {
         eventTitle?: string | null
     ) {
         const monday = dayjs(weekStartDate);
-        const congregation = await congregationRepository.findOne({ where: { id: congregationId } });
+        const congregation = await congregationRepository.findOne({
+            where: { id: congregationId },
+            relations: ["meetingScheduleHistory"]
+        });
         if (!congregation) {
             throw new NotFoundError("Congregação não encontrada.");
         }
 
-        const midweekDayOfWeek = congregation.dayMeetingLifeAndMinistary
-            ? convertMeetingDayPortugueseToIso(congregation.dayMeetingLifeAndMinistary)
+        const midweekConfig = resolveMeetingConfigForDate(congregation, monday);
+        const weekendConfig = resolveMeetingConfigForDate(congregation, monday.endOf("isoWeek"));
+
+        const midweekDayOfWeek = midweekConfig.dayMeetingLifeAndMinistary
+            ? convertMeetingDayPortugueseToIso(midweekConfig.dayMeetingLifeAndMinistary)
             : 3;
-        const weekendDayOfWeek = congregation.dayMeetingPublic
-            ? convertMeetingDayPortugueseToIso(congregation.dayMeetingPublic)
+        const weekendDayOfWeek = weekendConfig.dayMeetingPublic
+            ? convertMeetingDayPortugueseToIso(weekendConfig.dayMeetingPublic)
             : 7;
 
         const midweekDate = monday.isoWeekday(midweekDayOfWeek).format("YYYY-MM-DD");

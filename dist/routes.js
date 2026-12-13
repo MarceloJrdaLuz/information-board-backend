@@ -180,6 +180,9 @@ routes.put('/congregation/:congregation_id', (0, permissions_1.is)(['ADMIN', 'AD
 routes.post('/congregation/:congregation_id/speakerCoordinator/:publisher_id', (0, permissions_1.is)(['ADMIN_CONGREGATION']), CongregationController_1.default.addAndUpdateSpeakerCoordinator);
 routes.post('/congregation/:congregation_id/watchtowerConductor/:publisher_id', (0, permissions_1.is)(['ADMIN_CONGREGATION']), CongregationController_1.default.addAndUpdateWatchtowerConductor);
 routes.put('/congregation/:congregation_id/photo', (0, permissions_1.is)(['ADMIN', 'ADMIN_CONGREGATION']), multer_1.uploadFile.single('image'), CongregationController_1.default.uploadCongregationPhoto);
+routes.get('/congregation/:congregation_id/meeting-schedule-history', (0, permissions_1.is)(['ADMIN', 'ADMIN_CONGREGATION']), CongregationController_1.default.listMeetingScheduleHistory);
+routes.post('/congregation/:congregation_id/meeting-schedule-history', (0, permissions_1.is)(['ADMIN', 'ADMIN_CONGREGATION']), CongregationController_1.default.upsertMeetingScheduleHistory);
+routes.delete('/congregation/:congregation_id/meeting-schedule-history/:history_id', (0, permissions_1.is)(['ADMIN', 'ADMIN_CONGREGATION']), CongregationController_1.default.deleteMeetingScheduleHistory);
 /* === Congregações auxiliares === */
 routes.get('/auxiliaryCongregations', (0, permissions_1.is)(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController_1.default.getAuxiliaryCongregations);
 routes.post('/auxiliaryCongregations', (0, permissions_1.is)(['ADMIN_CONGREGATION', 'TALK_MANAGER']), CongregationController_1.default.createAuxiliaryCongregation);

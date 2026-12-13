@@ -19,6 +19,7 @@ const cleaningGroupUnavailabilityRepository_1 = require("../../repositories/clea
 const cleaningScheduleConfigRepository_1 = require("../../repositories/cleaningScheduleConfigRepository");
 const cleaningScheduleRepository_1 = require("../../repositories/cleaningScheduleRepository");
 const congregationRepository_1 = require("../../repositories/congregationRepository");
+const resolveMeetingConfig_1 = require("../../helpers/resolveMeetingConfig");
 const specialEventRepository_1 = require("../../repositories/specialEventRepository");
 const userRepository_1 = require("../../repositories/userRepository");
 const cleaning_1 = require("../../types/cleaning");
@@ -39,7 +40,8 @@ class CleaningScheduleController {
         if (endDate.isBefore(startDate))
             return res.status(400).json({ message: "end must be after start" });
         const congregation = await congregationRepository_1.congregationRepository.findOne({
-            where: { id: congregation_id }
+            where: { id: congregation_id },
+            relations: ["meetingScheduleHistory"]
         });
         if (!congregation)
             return res.status(404).json({ message: "Congregation not found" });
@@ -190,7 +192,14 @@ class CleaningScheduleController {
             let current = startDate.clone();
             while (current.isSameOrBefore(endDate)) {
                 const weekday = current.isoWeekday();
-                if (weekday === midweekDay) {
+                const dayConfig = (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(congregation, current);
+                const activeMidweekDay = dayConfig.dayMeetingLifeAndMinistary
+                    ? (0, cleaningFunctions_1.convertMeetingDayPortugueseToIso)(dayConfig.dayMeetingLifeAndMinistary)
+                    : midweekDay;
+                const activeEndweekDay = dayConfig.dayMeetingPublic
+                    ? (0, cleaningFunctions_1.convertMeetingDayPortugueseToIso)(dayConfig.dayMeetingPublic)
+                    : endweekDay;
+                if (weekday === activeMidweekDay) {
                     const dateStr = current.format("YYYY-MM-DD");
                     if (!exceptionDates.has(dateStr)) {
                         const candidates = [...midweekGroups].sort((a, b) => {
@@ -212,7 +221,7 @@ class CleaningScheduleController {
                         lastAssignedMidweek.set(chosen.id, current.valueOf());
                     }
                 }
-                else if (weekday === endweekDay) {
+                else if (weekday === activeEndweekDay) {
                     const dateStr = current.format("YYYY-MM-DD");
                     if (!exceptionDates.has(dateStr)) {
                         const candidates = [...weekendGroups].sort((a, b) => {

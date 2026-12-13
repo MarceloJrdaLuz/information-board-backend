@@ -11,6 +11,7 @@ const WeekendSchedule_1 = require("../../entities/WeekendSchedule");
 const normalize_1 = require("../../functions/normalize");
 const api_errors_1 = require("../../helpers/api-errors");
 const handleWeekend_1 = require("../../helpers/handleWeekend");
+const resolveMeetingConfig_1 = require("../../helpers/resolveMeetingConfig");
 const messageErrors_1 = require("../../helpers/messageErrors");
 const months_1 = require("../../helpers/months");
 const congregationRepository_1 = require("../../repositories/congregationRepository");
@@ -233,7 +234,10 @@ class WeekendScheduleController {
             relations: ["speaker", "talk", "chairman", "reader", "congregation", "visitingCongregation"],
             order: { date: "ASC" },
         });
-        const congregation = await congregationRepository_1.congregationRepository.findOne({ where: { id: congregation_id } });
+        const congregation = await congregationRepository_1.congregationRepository.findOne({
+            where: { id: congregation_id },
+            relations: ["meetingScheduleHistory"]
+        });
         const specialEvents = await specialEventRepository_1.specialEventRepository.find({
             where: {
                 congregation: { id: congregation_id }
@@ -241,7 +245,7 @@ class WeekendScheduleController {
         });
         const activeSpecialDates = new Map();
         for (const se of specialEvents) {
-            const dates = (0, SpecialEventController_1.getAffectedWeekendDates)(se.startDate, se.endDate, se.affectsWholeWeek, congregation === null || congregation === void 0 ? void 0 : congregation.dayMeetingPublic);
+            const dates = (0, SpecialEventController_1.getAffectedWeekendDates)(se.startDate, se.endDate, se.affectsWholeWeek, (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(congregation, se.startDate).dayMeetingPublic);
             for (const d of dates) {
                 activeSpecialDates.set(d, { title: se.title, cancelMeeting: Boolean(se.cancelWeekendMeeting) });
             }
@@ -366,7 +370,10 @@ class WeekendScheduleController {
             relations: ["speaker", "talk", "chairman", "reader", "speaker.originCongregation"],
             order: { date: "ASC" },
         });
-        const congregation = await congregationRepository_1.congregationRepository.findOne({ where: { id: congregation_id } });
+        const congregation = await congregationRepository_1.congregationRepository.findOne({
+            where: { id: congregation_id },
+            relations: ["meetingScheduleHistory"]
+        });
         const specialEvents = await specialEventRepository_1.specialEventRepository.find({
             where: {
                 congregation: { id: congregation_id }
@@ -374,7 +381,7 @@ class WeekendScheduleController {
         });
         const activeSpecialDates = new Map();
         for (const se of specialEvents) {
-            const dates = (0, SpecialEventController_1.getAffectedWeekendDates)(se.startDate, se.endDate, se.affectsWholeWeek, congregation === null || congregation === void 0 ? void 0 : congregation.dayMeetingPublic);
+            const dates = (0, SpecialEventController_1.getAffectedWeekendDates)(se.startDate, se.endDate, se.affectsWholeWeek, (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(congregation, se.startDate).dayMeetingPublic);
             for (const d of dates) {
                 activeSpecialDates.set(d, { title: se.title, cancelMeeting: Boolean(se.cancelWeekendMeeting) });
             }
@@ -473,7 +480,7 @@ class WeekendScheduleController {
             const externals = (0, handleWeekend_1.filterExternalTalksForWeekend)(externalTalks, s.date);
             const assignments = hospitality.filter(assign => (0, moment_1.default)(assign.weekend.date).isSame(date, "day"));
             const matchingEvent = specialEvents.find(se => {
-                const dates = (0, SpecialEventController_1.getAffectedWeekendDates)(se.startDate, se.endDate, se.affectsWholeWeek, congregation === null || congregation === void 0 ? void 0 : congregation.dayMeetingPublic);
+                const dates = (0, SpecialEventController_1.getAffectedWeekendDates)(se.startDate, se.endDate, se.affectsWholeWeek, (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(congregation, se.startDate).dayMeetingPublic);
                 return dates.includes(s.date);
             });
             return {

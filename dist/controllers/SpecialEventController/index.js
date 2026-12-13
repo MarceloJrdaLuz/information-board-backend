@@ -16,6 +16,7 @@ const WeekendSchedule_1 = require("../../entities/WeekendSchedule");
 const api_errors_1 = require("../../helpers/api-errors");
 const permissions_1 = require("../../middlewares/permissions");
 const congregationRepository_1 = require("../../repositories/congregationRepository");
+const resolveMeetingConfig_1 = require("../../helpers/resolveMeetingConfig");
 const mechanicalAssignmentRepository_1 = require("../../repositories/mechanicalAssignmentRepository");
 const mechanicalScheduleRepository_1 = require("../../repositories/mechanicalScheduleRepository");
 const midweekMeetingPartRepository_1 = require("../../repositories/midweekMeetingPartRepository");
@@ -290,13 +291,14 @@ class SpecialEventController {
         }
         // 2. Reverte marcação em WeekendSchedules que caem no período deste evento
         const congregation = await congregationRepository_1.congregationRepository.findOne({
-            where: { id: event.congregation_id }
+            where: { id: event.congregation_id },
+            relations: ["meetingScheduleHistory"]
         });
         const affectedDates = getAffectedWeekendDates(event.startDate, event.endDate, true, // cobre a semana inteira para garantir todas as datas possíveis
-        congregation === null || congregation === void 0 ? void 0 : congregation.dayMeetingPublic);
+        (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(congregation, event.startDate).dayMeetingPublic);
         for (const date of affectedDates) {
             const otherMatchingEvent = otherEvents.find(ev => {
-                const dates = getAffectedWeekendDates(ev.startDate, ev.endDate, ev.affectsWholeWeek, congregation === null || congregation === void 0 ? void 0 : congregation.dayMeetingPublic);
+                const dates = getAffectedWeekendDates(ev.startDate, ev.endDate, ev.affectsWholeWeek, (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(congregation, ev.startDate).dayMeetingPublic);
                 return dates.includes(date);
             });
             if (!otherMatchingEvent) {

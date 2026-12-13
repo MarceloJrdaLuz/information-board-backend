@@ -10,6 +10,7 @@ import { messageErrors } from "../../helpers/messageErrors";
 import { decoder } from "../../middlewares/permissions";
 import { deleteFirebase, firebaseUpload } from "../../provider/firebaseStorage";
 import { congregationRepository } from "../../repositories/congregationRepository";
+import { congregationMeetingScheduleHistoryRepository } from "../../repositories/congregationMeetingScheduleHistoryRepository";
 import { groupRepository } from "../../repositories/groupRepository";
 import { publisherRepository } from "../../repositories/publisherRepository";
 import { speakerRepository } from "../../repositories/speakerRepository";
@@ -333,10 +334,17 @@ class CongregationController {
                 number,
                 type: CongregationType.SYSTEM
             },
+            relations: ['meetingScheduleHistory']
         })
 
         if (!congExists) {
             throw new NotFoundError(messageErrors.notFound.congregation)
+        }
+
+        if (congExists.meetingScheduleHistory) {
+            congExists.meetingScheduleHistory.sort((a, b) =>
+                String(a.effectiveFrom).localeCompare(String(b.effectiveFrom))
+            )
         }
 
 
@@ -641,6 +649,81 @@ class CongregationController {
 
         await congregationRepository.save(congregation)
        
+        return res.status(200).end()
+    }
+
+    async listMeetingScheduleHistory(req: Request, res: Response) {
+        const { congregation_id } = req.params
+
+        const history = await congregationMeetingScheduleHistoryRepository.find({
+            where: { congregation: { id: congregation_id } },
+            order: { effectiveFrom: "ASC" }
+        })
+
+        return res.status(200).json(history)
+    }
+
+    async upsertMeetingScheduleHistory(req: Request, res: Response) {
+        const { congregation_id } = req.params
+        const {
+            effectiveFrom,
+            dayMeetingLifeAndMinistary,
+            hourMeetingLifeAndMinistary,
+            dayMeetingPublic,
+            hourMeetingPublic
+        } = req.body
+
+        if (!effectiveFrom || !/^\d{4}-\d{2}-\d{2}$/.test(String(effectiveFrom))) {
+            throw new BadRequestError("Valid effectiveFrom (YYYY-MM-DD) is required")
+        }
+
+        const congregation = await congregationRepository.findOneBy({ id: congregation_id })
+        if (!congregation) {
+            throw new NotFoundError(messageErrors.notFound.congregation)
+        }
+
+        let entry = await congregationMeetingScheduleHistoryRepository.findOne({
+            where: {
+                congregation: { id: congregation_id },
+                effectiveFrom: String(effectiveFrom)
+            }
+        })
+
+        if (!entry) {
+            entry = congregationMeetingScheduleHistoryRepository.create({
+                congregation,
+                effectiveFrom: String(effectiveFrom),
+                dayMeetingLifeAndMinistary: dayMeetingLifeAndMinistary ?? congregation.dayMeetingLifeAndMinistary ?? null,
+                hourMeetingLifeAndMinistary: hourMeetingLifeAndMinistary ?? congregation.hourMeetingLifeAndMinistary ?? null,
+                dayMeetingPublic: dayMeetingPublic ?? congregation.dayMeetingPublic ?? null,
+                hourMeetingPublic: hourMeetingPublic ?? congregation.hourMeetingPublic ?? null,
+            })
+        } else {
+            if (dayMeetingLifeAndMinistary !== undefined) entry.dayMeetingLifeAndMinistary = dayMeetingLifeAndMinistary
+            if (hourMeetingLifeAndMinistary !== undefined) entry.hourMeetingLifeAndMinistary = hourMeetingLifeAndMinistary
+            if (dayMeetingPublic !== undefined) entry.dayMeetingPublic = dayMeetingPublic
+            if (hourMeetingPublic !== undefined) entry.hourMeetingPublic = hourMeetingPublic
+        }
+
+        const saved = await congregationMeetingScheduleHistoryRepository.save(entry)
+        return res.status(200).json(saved)
+    }
+
+    async deleteMeetingScheduleHistory(req: Request, res: Response) {
+        const { congregation_id, history_id } = req.params
+
+        const entry = await congregationMeetingScheduleHistoryRepository.findOne({
+            where: {
+                id: history_id,
+                congregation: { id: congregation_id }
+            }
+        })
+
+        if (!entry) {
+            throw new NotFoundError("Meeting schedule history entry not found")
+        }
+
+        await congregationMeetingScheduleHistoryRepository.remove(entry)
         return res.status(200).end()
     }
 }

@@ -11,6 +11,7 @@ import { WeekendSchedule } from "../../entities/WeekendSchedule";
 import { BadRequestError, NotFoundError, UnauthorizedError } from "../../helpers/api-errors";
 import { decoder } from "../../middlewares/permissions";
 import { congregationRepository } from "../../repositories/congregationRepository";
+import { resolveMeetingConfigForDate } from "../../helpers/resolveMeetingConfig";
 import { mechanicalAssignmentRepository } from "../../repositories/mechanicalAssignmentRepository";
 import { mechanicalScheduleRepository } from "../../repositories/mechanicalScheduleRepository";
 import { midweekMeetingPartRepository } from "../../repositories/midweekMeetingPartRepository";
@@ -347,14 +348,15 @@ class SpecialEventController {
 
         // 2. Reverte marcação em WeekendSchedules que caem no período deste evento
         const congregation = await congregationRepository.findOne({
-            where: { id: event.congregation_id }
+            where: { id: event.congregation_id },
+            relations: ["meetingScheduleHistory"]
         });
 
         const affectedDates = getAffectedWeekendDates(
             event.startDate,
             event.endDate,
             true, // cobre a semana inteira para garantir todas as datas possíveis
-            congregation?.dayMeetingPublic
+            resolveMeetingConfigForDate(congregation, event.startDate).dayMeetingPublic
         );
 
         for (const date of affectedDates) {
@@ -363,7 +365,7 @@ class SpecialEventController {
                     ev.startDate,
                     ev.endDate,
                     ev.affectsWholeWeek,
-                    congregation?.dayMeetingPublic
+                    resolveMeetingConfigForDate(congregation, ev.startDate).dayMeetingPublic
                 );
                 return dates.includes(date);
             });
