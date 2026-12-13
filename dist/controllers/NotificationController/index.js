@@ -9,22 +9,27 @@ class NotificationController {
      * Lista as notificações do usuário logado
      */
     async list(req, res) {
+        var _a, _b;
         const user = await (0, permissions_1.decoder)(req);
         const limit = Number(req.query.limit) || 20;
         const page = Number(req.query.page) || 1;
         const skip = (page - 1) * limit;
-        const [notifications, total] = await notificationRepository_1.notificationRepository.findAndCount({
-            where: { user_id: user.id },
-            order: { created_at: "DESC" },
-            take: limit,
-            skip,
-        });
-        const unreadCount = await notificationRepository_1.notificationRepository.count({
-            where: {
-                user_id: user.id,
-                read_at: (0, typeorm_1.IsNull)(),
-            },
-        });
+        const [notifications, counts] = await Promise.all([
+            notificationRepository_1.notificationRepository.find({
+                where: { user_id: user.id },
+                order: { created_at: "DESC" },
+                take: limit,
+                skip,
+            }),
+            notificationRepository_1.notificationRepository
+                .createQueryBuilder("n")
+                .select("COUNT(*)::int", "total")
+                .addSelect("COUNT(*) FILTER (WHERE n.read_at IS NULL)::int", "unreadCount")
+                .where("n.user_id = :userId", { userId: user.id })
+                .getRawOne(),
+        ]);
+        const total = Number((_a = counts === null || counts === void 0 ? void 0 : counts.total) !== null && _a !== void 0 ? _a : 0);
+        const unreadCount = Number((_b = counts === null || counts === void 0 ? void 0 : counts.unreadCount) !== null && _b !== void 0 ? _b : 0);
         return res.json({
             notifications,
             total,
