@@ -10,7 +10,7 @@ const config_1 = require("../config");
 const api_errors_1 = require("../helpers/api-errors");
 const userRepository_1 = require("../repositories/userRepository");
 async function decoder(request) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e, _f;
     const authHeader = request.headers.authorization;
     if (!authHeader) {
         throw new api_errors_1.UnauthorizedError('No token provided');
@@ -30,17 +30,35 @@ async function decoder(request) {
         }
     });
     const payload = jsonwebtoken_1.default.decode(token);
-    const user = await userRepository_1.userRepository.findOne({
-        where: { id: (_b = payload === null || payload === void 0 ? void 0 : payload.sub) === null || _b === void 0 ? void 0 : _b.toString() },
-        relations: ['publisher']
-    });
+    const userId = (_b = payload === null || payload === void 0 ? void 0 : payload.sub) === null || _b === void 0 ? void 0 : _b.toString();
+    if (!userId) {
+        throw new api_errors_1.UnauthorizedError("User not found");
+    }
+    const user = await userRepository_1.userRepository
+        .createQueryBuilder("user")
+        .leftJoin("user.congregation", "congregation")
+        .leftJoin("user.publisher", "publisher")
+        .leftJoin("user.roles", "roles")
+        .select([
+        "user.id",
+        "congregation.id",
+        "publisher.id",
+        "roles.id",
+        "roles.name",
+        "roles.description",
+        "roles.created_at",
+        "roles.updated_at",
+    ])
+        .where("user.id = :id", { id: userId })
+        .getOne();
     if (!user) {
         throw new api_errors_1.UnauthorizedError("User not found");
     }
     return {
         id: user.id,
         roles: user.roles,
-        publisher_id: (_d = (_c = user.publisher) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : null
+        publisher_id: (_d = (_c = user.publisher) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : null,
+        congregation_id: (_f = (_e = user.congregation) === null || _e === void 0 ? void 0 : _e.id) !== null && _f !== void 0 ? _f : null,
     };
 }
 exports.decoder = decoder;
@@ -81,16 +99,8 @@ function is(role, options) {
             }
             else {
                 // se for admin_congregation, precisa pertencer à congregação
-                if (congregation_id) {
-                    const userCongregation = await userRepository_1.userRepository.find({
-                        where: {
-                            id: user.id,
-                            congregation: { id: congregation_id }
-                        }
-                    });
-                    if (userCongregation.length < 1) {
-                        throw new api_errors_1.UnauthorizedError('User is not admin in this congregation');
-                    }
+                if (congregation_id && user.congregation_id !== congregation_id) {
+                    throw new api_errors_1.UnauthorizedError('User is not admin in this congregation');
                 }
                 return next();
             }

@@ -33,11 +33,29 @@ export async function decoder(request: Request) {
     })
 
     const payload = jwt.decode(token) as { sub?: string } | null
+    const userId = payload?.sub?.toString()
 
-    const user = await userRepository.findOne({
-        where: { id: payload?.sub?.toString() },
-        relations: ['publisher']
-    })
+    if (!userId) {
+        throw new UnauthorizedError("User not found")
+    }
+
+    const user = await userRepository
+        .createQueryBuilder("user")
+        .leftJoin("user.congregation", "congregation")
+        .leftJoin("user.publisher", "publisher")
+        .leftJoin("user.roles", "roles")
+        .select([
+            "user.id",
+            "congregation.id",
+            "publisher.id",
+            "roles.id",
+            "roles.name",
+            "roles.description",
+            "roles.created_at",
+            "roles.updated_at",
+        ])
+        .where("user.id = :id", { id: userId })
+        .getOne()
 
     if (!user) {
         throw new UnauthorizedError("User not found")
@@ -46,7 +64,8 @@ export async function decoder(request: Request) {
     return {
         id: user.id,
         roles: user.roles,
-        publisher_id: user.publisher?.id ?? null
+        publisher_id: user.publisher?.id ?? null,
+        congregation_id: user.congregation?.id ?? null,
     }
 
 }
@@ -95,17 +114,8 @@ export function is(role: string[], options?: { skipCongregationCheck?: boolean }
                 return next()
             } else {
                 // se for admin_congregation, precisa pertencer à congregação
-                if (congregation_id) {
-                    const userCongregation = await userRepository.find({
-                        where: {
-                            id: user.id,
-                            congregation: { id: congregation_id }
-                        }
-                    })
-
-                    if (userCongregation.length < 1) {
-                        throw new UnauthorizedError('User is not admin in this congregation')
-                    }
+                if (congregation_id && user.congregation_id !== congregation_id) {
+                    throw new UnauthorizedError('User is not admin in this congregation')
                 }
                 return next()
             }
