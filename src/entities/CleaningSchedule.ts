@@ -23,4 +23,7 @@ export class CleaningSchedule {
 
     @Column({ type: "date" })
     date: string;
+
+    @Column({ name: "is_general_cleaning", type: "boolean", default: false })
+    isGeneralCleaning: boolean;
 }

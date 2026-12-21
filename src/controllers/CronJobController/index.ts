@@ -560,13 +560,16 @@ class CronJobController {
                 const isToday = c.date === todayStr
                 const timeLabel = isToday ? "hoje" : "amanhã"
                 const publishers = c.group?.publishers || []
+                const generalSuffix = c.isGeneralCleaning ? " (inclui Limpeza Geral)" : ""
 
                 for (const pub of publishers) {
                     await sendNotification(pub.id, {
-                        title: "Limpeza do Salão do Reino",
-                        body: `Seu grupo (${c.group?.name || "Limpeza"}) está escalado para a limpeza do salão ${timeLabel} (${dayjs(c.date).format("DD/MM")}).`,
+                        title: c.isGeneralCleaning
+                            ? "Limpeza do Salão + Limpeza Geral"
+                            : "Limpeza do Salão do Reino",
+                        body: `Seu grupo (${c.group?.name || "Limpeza"}) está escalado para a limpeza do salão ${timeLabel} (${dayjs(c.date).format("DD/MM")})${generalSuffix}.`,
                         type: NotificationType.CLEANING,
-                        data: { url: "/dashboard", date: c.date }
+                        data: { url: "/dashboard", date: c.date, isGeneralCleaning: Boolean(c.isGeneralCleaning) }
                     }, "CLEANING")
                 }
             }

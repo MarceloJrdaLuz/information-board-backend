@@ -348,10 +348,11 @@ class CleaningScheduleController {
         return res.status(204).send();
     }
     async updateGroup(req, res) {
+        var _a;
         const { id } = req.params;
-        const { group_id } = req.body;
-        if (!group_id) {
-            throw new api_errors_1.BadRequestError("group_id é obrigatório.");
+        const { group_id, isGeneralCleaning } = req.body;
+        if (!group_id && isGeneralCleaning === undefined) {
+            throw new api_errors_1.BadRequestError("group_id ou isGeneralCleaning é obrigatório.");
         }
         const schedule = await cleaningScheduleRepository_1.cleaningScheduleRepository.findOne({
             where: { id },
@@ -360,28 +361,48 @@ class CleaningScheduleController {
         if (!schedule) {
             throw new api_errors_1.NotFoundError("Programação de limpeza não encontrada.");
         }
-        const group = await cleaningGroupRepository_1.cleaningGroupRepository.findOne({
-            where: { id: group_id, congregation: { id: schedule.congregation_id } },
-            relations: [
-                "publishers",
-                "publishers.family",
-                "publishers.family.responsible"
-            ]
-        });
-        if (!group) {
-            throw new api_errors_1.NotFoundError("Grupo de limpeza não encontrado nesta congregação.");
+        let targetGroup = schedule.group;
+        if (group_id) {
+            const group = await cleaningGroupRepository_1.cleaningGroupRepository.findOne({
+                where: { id: group_id, congregation: { id: schedule.congregation_id } },
+                relations: [
+                    "publishers",
+                    "publishers.family",
+                    "publishers.family.responsible"
+                ]
+            });
+            if (!group) {
+                throw new api_errors_1.NotFoundError("Grupo de limpeza não encontrado nesta congregação.");
+            }
+            schedule.group_id = group_id;
+            schedule.group = group;
+            targetGroup = group;
         }
-        schedule.group_id = group_id;
-        schedule.group = group;
+        else {
+            const loadedGroup = await cleaningGroupRepository_1.cleaningGroupRepository.findOne({
+                where: { id: schedule.group_id },
+                relations: [
+                    "publishers",
+                    "publishers.family",
+                    "publishers.family.responsible"
+                ]
+            });
+            if (loadedGroup) {
+                targetGroup = loadedGroup;
+            }
+        }
+        if (isGeneralCleaning !== undefined) {
+            schedule.isGeneralCleaning = Boolean(isGeneralCleaning);
+        }
         const saved = await cleaningScheduleRepository_1.cleaningScheduleRepository.save(schedule);
-        const orderedPublishers = (0, organizePublishersByFamily_1.organizePublishersByFamily)(group.publishers);
+        const orderedPublishers = (0, organizePublishersByFamily_1.organizePublishersByFamily)((_a = targetGroup === null || targetGroup === void 0 ? void 0 : targetGroup.publishers) !== null && _a !== void 0 ? _a : []);
         const date = (0, dayjs_1.default)(saved.date);
         return res.status(200).json({
             ...saved,
             weekdayNumber: date.isoWeekday(),
             weekdayName: date.format("dddd"),
             group: {
-                ...group,
+                ...targetGroup,
                 publishers: orderedPublishers
             }
         });
