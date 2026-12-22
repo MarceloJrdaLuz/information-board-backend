@@ -32,6 +32,10 @@ __decorate([
     }),
     __metadata("design:type", String)
 ], CleaningScheduleConfig.prototype, "mode", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: "show_group_members", type: "boolean", default: true }),
+    __metadata("design:type", Boolean)
+], CleaningScheduleConfig.prototype, "showGroupMembers", void 0);
 CleaningScheduleConfig = __decorate([
     (0, typeorm_1.Entity)("cleaning_schedule_config")
 ], CleaningScheduleConfig);

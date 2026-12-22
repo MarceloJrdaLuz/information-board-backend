@@ -20,7 +20,7 @@ class CleaningScheduleConfigController {
     res: Response
   ) {
     const { congregation_id } = req.params;
-    const { mode } = req.body;
+    const { mode, showGroupMembers } = req.body;
 
     const congregation = await congregationRepository.findOneBy({ id: congregation_id });
 
@@ -39,6 +39,7 @@ class CleaningScheduleConfigController {
     const config = cleaningScheduleConfigRepository.create({
       congregation,
       mode,
+      showGroupMembers: showGroupMembers ?? true,
     });
 
     await cleaningScheduleConfigRepository.save(config)
@@ -55,7 +56,7 @@ class CleaningScheduleConfigController {
     res: Response
   ) {
     const { config_id: id } = req.params;
-    const { mode } = req.body;
+    const { mode, showGroupMembers } = req.body;
 
     const config = await cleaningScheduleConfigRepository.findOneBy({ id });
 
@@ -64,6 +65,9 @@ class CleaningScheduleConfigController {
     }
 
     config.mode = mode ?? config.mode;
+    if (showGroupMembers !== undefined) {
+      config.showGroupMembers = Boolean(showGroupMembers);
+    }
 
     await cleaningScheduleConfigRepository.save(config)
       .then(result => res.status(200).json(result))

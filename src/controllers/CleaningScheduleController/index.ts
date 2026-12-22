@@ -349,19 +349,24 @@ class CleaningScheduleController {
                 .execute();
         }
 
-        const schedules = await cleaningScheduleRepository.find({
-            where: {
-                congregation_id,
-                date: MoreThanOrEqual(minDate),
-            },
-            relations: [
-                "group",
-                "group.publishers",
-                "group.publishers.family",
-                "group.publishers.family.responsible"
-            ],
-            order: { date: "ASC" }
-        });
+        const [schedules, config] = await Promise.all([
+            cleaningScheduleRepository.find({
+                where: {
+                    congregation_id,
+                    date: MoreThanOrEqual(minDate),
+                },
+                relations: [
+                    "group",
+                    "group.publishers",
+                    "group.publishers.family",
+                    "group.publishers.family.responsible"
+                ],
+                order: { date: "ASC" }
+            }),
+            cleaningScheduleConfigRepository.findOne({
+                where: { congregation: { id: congregation_id } }
+            })
+        ]);
 
         const schedulesProcessed = schedules.map(schedule => {
             const orderedPublishers = organizePublishersByFamily(schedule.group.publishers);
@@ -381,7 +386,10 @@ class CleaningScheduleController {
             };
         });
 
-        return res.status(200).json({ schedules: schedulesProcessed });
+        return res.status(200).json({
+            schedules: schedulesProcessed,
+            showGroupMembers: config?.showGroupMembers ?? true
+        });
     }
 
     async delete(req: Request, res: Response) {

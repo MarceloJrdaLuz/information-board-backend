@@ -250,6 +250,7 @@ class CleaningScheduleController {
         return res.status(200).json({ schedule: saved });
     }
     async getFutureSchedules(req, res) {
+        var _a;
         const { congregation_id } = req.params;
         const today = (0, dayjs_1.default)().format("YYYY-MM-DD");
         const { includeHistory, monthsBack } = req.query;
@@ -291,19 +292,24 @@ class CleaningScheduleController {
                 .andWhere("date >= :today", { today })
                 .execute();
         }
-        const schedules = await cleaningScheduleRepository_1.cleaningScheduleRepository.find({
-            where: {
-                congregation_id,
-                date: (0, typeorm_1.MoreThanOrEqual)(minDate),
-            },
-            relations: [
-                "group",
-                "group.publishers",
-                "group.publishers.family",
-                "group.publishers.family.responsible"
-            ],
-            order: { date: "ASC" }
-        });
+        const [schedules, config] = await Promise.all([
+            cleaningScheduleRepository_1.cleaningScheduleRepository.find({
+                where: {
+                    congregation_id,
+                    date: (0, typeorm_1.MoreThanOrEqual)(minDate),
+                },
+                relations: [
+                    "group",
+                    "group.publishers",
+                    "group.publishers.family",
+                    "group.publishers.family.responsible"
+                ],
+                order: { date: "ASC" }
+            }),
+            cleaningScheduleConfigRepository_1.cleaningScheduleConfigRepository.findOne({
+                where: { congregation: { id: congregation_id } }
+            })
+        ]);
         const schedulesProcessed = schedules.map(schedule => {
             const orderedPublishers = (0, organizePublishersByFamily_1.organizePublishersByFamily)(schedule.group.publishers);
             const date = (0, dayjs_1.default)(schedule.date);
@@ -319,7 +325,10 @@ class CleaningScheduleController {
                 }
             };
         });
-        return res.status(200).json({ schedules: schedulesProcessed });
+        return res.status(200).json({
+            schedules: schedulesProcessed,
+            showGroupMembers: (_a = config === null || config === void 0 ? void 0 : config.showGroupMembers) !== null && _a !== void 0 ? _a : true
+        });
     }
     async delete(req, res) {
         var _a;
