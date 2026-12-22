@@ -148,7 +148,9 @@ export class MechanicalAutoAssignService {
                     soundCount: config.midweekSoundCount,
                     mediaCount: config.midweekMediaCount,
                     rovingMicsCount: config.midweekRovingMicsCount,
-                    stageMicsCount: config.midweekStageMicsCount
+                    stageMicsCount: config.midweekStageMicsCount,
+                    openHallCount: config.midweekOpenHallCount ?? 0,
+                    closeHallCount: config.midweekCloseHallCount ?? 0
                 },
                 {
                     date: weekendMeetingDate,
@@ -157,7 +159,9 @@ export class MechanicalAutoAssignService {
                     soundCount: config.weekendSoundCount,
                     mediaCount: config.weekendMediaCount,
                     rovingMicsCount: config.weekendRovingMicsCount,
-                    stageMicsCount: config.weekendStageMicsCount
+                    stageMicsCount: config.weekendStageMicsCount,
+                    openHallCount: config.weekendOpenHallCount ?? 0,
+                    closeHallCount: config.weekendCloseHallCount ?? 0
                 }
             ];
 
@@ -267,6 +271,21 @@ export class MechanicalAutoAssignService {
                 // Pedestal
                 for (let i = 1; i <= meetingInfo.stageMicsCount; i++) {
                     expectedSlots.push({ role: MechanicalRole.STAGE_MIC, order: i });
+                }
+
+                // Abrir e Fechar o Salão (combinados ou separados)
+                if (config.combineOpenAndCloseHall) {
+                    const combinedCount = Math.max(meetingInfo.openHallCount, meetingInfo.closeHallCount);
+                    for (let i = 1; i <= combinedCount; i++) {
+                        expectedSlots.push({ role: MechanicalRole.OPEN_AND_CLOSE_HALL, order: i });
+                    }
+                } else {
+                    for (let i = 1; i <= meetingInfo.openHallCount; i++) {
+                        expectedSlots.push({ role: MechanicalRole.OPEN_HALL, order: i });
+                    }
+                    for (let i = 1; i <= meetingInfo.closeHallCount; i++) {
+                        expectedSlots.push({ role: MechanicalRole.CLOSE_HALL, order: i });
+                    }
                 }
 
                 const assignedThisMeeting = new Set<string>();

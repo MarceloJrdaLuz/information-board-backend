@@ -880,7 +880,7 @@ class PublisherControler {
             }
             if (s.aux_counselor_1_id === publisher_id) {
                 midweekGeneralAssignments.push({
-                    role: "Conselheiro",
+                    role: "Dirigente",
                     title: "Sala Auxiliar 1",
                     room: "Sala Auxiliar 1",
                     date: schedDate
@@ -888,7 +888,7 @@ class PublisherControler {
             }
             if (s.aux_counselor_2_id === publisher_id) {
                 midweekGeneralAssignments.push({
-                    role: "Conselheiro",
+                    role: "Dirigente",
                     title: "Sala Auxiliar 2",
                     room: "Sala Auxiliar 2",
                     date: schedDate

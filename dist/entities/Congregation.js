@@ -158,6 +158,14 @@ __decorate([
     (0, typeorm_1.Column)({ type: "boolean", default: false }),
     __metadata("design:type", Boolean)
 ], Congregation.prototype, "has_active_consent", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: "cleaning_uses_field_groups", type: "boolean", default: false }),
+    __metadata("design:type", Boolean)
+], Congregation.prototype, "cleaningUsesFieldGroups", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: "hospitality_uses_field_groups", type: "boolean", default: false }),
+    __metadata("design:type", Boolean)
+], Congregation.prototype, "hospitalityUsesFieldGroups", void 0);
 Congregation = Congregation_1 = __decorate([
     (0, typeorm_1.Entity)('congregation')
 ], Congregation);

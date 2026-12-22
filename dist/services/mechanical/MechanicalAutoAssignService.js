@@ -26,7 +26,7 @@ class MechanicalAutoAssignService {
         this.scheduleService = new MechanicalScheduleService_1.MechanicalScheduleService();
     }
     async autoAssignMonth(congregationId, year, month, options = { forceReassignManual: false }) {
-        var _a;
+        var _a, _b, _c, _d, _e;
         const congregation = await congregationRepository_1.congregationRepository.findOne({
             where: { id: congregationId },
             relations: ["watchtowerConductor", "meetingScheduleHistory"]
@@ -124,7 +124,9 @@ class MechanicalAutoAssignService {
                     soundCount: config.midweekSoundCount,
                     mediaCount: config.midweekMediaCount,
                     rovingMicsCount: config.midweekRovingMicsCount,
-                    stageMicsCount: config.midweekStageMicsCount
+                    stageMicsCount: config.midweekStageMicsCount,
+                    openHallCount: (_b = config.midweekOpenHallCount) !== null && _b !== void 0 ? _b : 0,
+                    closeHallCount: (_c = config.midweekCloseHallCount) !== null && _c !== void 0 ? _c : 0
                 },
                 {
                     date: weekendMeetingDate,
@@ -133,7 +135,9 @@ class MechanicalAutoAssignService {
                     soundCount: config.weekendSoundCount,
                     mediaCount: config.weekendMediaCount,
                     rovingMicsCount: config.weekendRovingMicsCount,
-                    stageMicsCount: config.weekendStageMicsCount
+                    stageMicsCount: config.weekendStageMicsCount,
+                    openHallCount: (_d = config.weekendOpenHallCount) !== null && _d !== void 0 ? _d : 0,
+                    closeHallCount: (_e = config.weekendCloseHallCount) !== null && _e !== void 0 ? _e : 0
                 }
             ];
             let midweekPlannedAssignments = [];
@@ -227,6 +231,21 @@ class MechanicalAutoAssignService {
                 // Pedestal
                 for (let i = 1; i <= meetingInfo.stageMicsCount; i++) {
                     expectedSlots.push({ role: mechanical_1.MechanicalRole.STAGE_MIC, order: i });
+                }
+                // Abrir e Fechar o Salão (combinados ou separados)
+                if (config.combineOpenAndCloseHall) {
+                    const combinedCount = Math.max(meetingInfo.openHallCount, meetingInfo.closeHallCount);
+                    for (let i = 1; i <= combinedCount; i++) {
+                        expectedSlots.push({ role: mechanical_1.MechanicalRole.OPEN_AND_CLOSE_HALL, order: i });
+                    }
+                }
+                else {
+                    for (let i = 1; i <= meetingInfo.openHallCount; i++) {
+                        expectedSlots.push({ role: mechanical_1.MechanicalRole.OPEN_HALL, order: i });
+                    }
+                    for (let i = 1; i <= meetingInfo.closeHallCount; i++) {
+                        expectedSlots.push({ role: mechanical_1.MechanicalRole.CLOSE_HALL, order: i });
+                    }
                 }
                 const assignedThisMeeting = new Set();
                 // Carrega ou inicializa os assignments

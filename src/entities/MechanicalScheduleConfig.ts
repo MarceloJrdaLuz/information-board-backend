@@ -25,6 +25,9 @@ export class MechanicalScheduleConfig {
     combineSoundAndMedia: boolean;
 
     @Column({ type: "boolean", default: false })
+    combineOpenAndCloseHall: boolean;
+
+    @Column({ type: "boolean", default: false })
     sameTeamWholeWeek: boolean;
 
     // --- Quantidades Meio de Semana ---
@@ -43,6 +46,12 @@ export class MechanicalScheduleConfig {
     @Column({ type: "int", default: 1 })
     midweekStageMicsCount: number;
 
+    @Column({ type: "int", default: 0 })
+    midweekOpenHallCount: number;
+
+    @Column({ type: "int", default: 0 })
+    midweekCloseHallCount: number;
+
     // --- Quantidades Fim de Semana ---
     @Column({ type: "int", default: 2 })
     weekendAttendantsCount: number;
@@ -58,6 +67,12 @@ export class MechanicalScheduleConfig {
 
     @Column({ type: "int", default: 1 })
     weekendStageMicsCount: number;
+
+    @Column({ type: "int", default: 0 })
+    weekendOpenHallCount: number;
+
+    @Column({ type: "int", default: 0 })
+    weekendCloseHallCount: number;
 
     @CreateDateColumn()
     created_at: Date;

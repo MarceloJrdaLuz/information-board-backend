@@ -14,6 +14,9 @@ var MechanicalRole;
     MechanicalRole["SOUND_AND_MEDIA"] = "SOUND_AND_MEDIA";
     MechanicalRole["ROVING_MIC"] = "ROVING_MIC";
     MechanicalRole["STAGE_MIC"] = "STAGE_MIC";
+    MechanicalRole["OPEN_HALL"] = "OPEN_HALL";
+    MechanicalRole["CLOSE_HALL"] = "CLOSE_HALL";
+    MechanicalRole["OPEN_AND_CLOSE_HALL"] = "OPEN_AND_CLOSE_HALL";
 })(MechanicalRole = exports.MechanicalRole || (exports.MechanicalRole = {}));
 exports.MechanicalRoleLabels = {
     [MechanicalRole.ATTENDANT]: "Indicador",
@@ -21,5 +24,8 @@ exports.MechanicalRoleLabels = {
     [MechanicalRole.MEDIA]: "Mídias",
     [MechanicalRole.SOUND_AND_MEDIA]: "Som e Mídias",
     [MechanicalRole.ROVING_MIC]: "Microfone Volante",
-    [MechanicalRole.STAGE_MIC]: "Pedestal"
+    [MechanicalRole.STAGE_MIC]: "Pedestal",
+    [MechanicalRole.OPEN_HALL]: "Abrir o Salão",
+    [MechanicalRole.CLOSE_HALL]: "Fechar o Salão",
+    [MechanicalRole.OPEN_AND_CLOSE_HALL]: "Abrir e Fechar o Salão"
 };

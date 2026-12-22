@@ -21,6 +21,7 @@ import { cleaningScheduleRepository } from "../../repositories/cleaningScheduleR
 import { cleaningGroupUnavailabilityRepository } from "../../repositories/cleaningGroupUnavailabilityRepository";
 import { hasPrivilege } from "../../helpers/publisherPrivilegeHelper";
 import { PrivilegeCode } from "../../types/privileges";
+import { syncCleaningGroupsWithFieldService } from "../../services/FieldServiceGroupSyncService";
 
 class CleaningGroupController {
   async create(
@@ -302,6 +303,38 @@ class CleaningGroupController {
 
     await cleaningGroupRepository.save(updatedGroups);
     return res.status(200).json(updatedGroups);
+  }
+
+  async toggleUseFieldGroups(req: Request, res: Response) {
+    const { congregation_id } = req.params;
+    const { enabled } = req.body;
+
+    const congregation = await congregationRepository.findOneBy({ id: congregation_id });
+    if (!congregation) {
+      throw new NotFoundError(messageErrors.notFound.congregation);
+    }
+
+    congregation.cleaningUsesFieldGroups = Boolean(enabled);
+    await congregationRepository.save(congregation);
+
+    if (congregation.cleaningUsesFieldGroups) {
+      const groups = await syncCleaningGroupsWithFieldService(congregation_id);
+      return res.status(200).json({
+        cleaningUsesFieldGroups: true,
+        groups,
+      });
+    }
+
+    const groups = await cleaningGroupRepository.find({
+      where: { congregation: { id: congregation_id } },
+      relations: ["publishers"],
+      order: { order: "ASC" },
+    });
+
+    return res.status(200).json({
+      cleaningUsesFieldGroups: false,
+      groups,
+    });
   }
 }
 

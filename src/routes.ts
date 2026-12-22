@@ -221,6 +221,7 @@ routes.post('/congregation/:congregation_id/hospitalityGroup', is(['ADMIN_CONGRE
 routes.patch('/hospitalityGroup/:hospitalityGroup_id', is(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController.update)
 routes.patch('/congregation/:congregation_id/groups/reorder', is(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController.reorderGroups)
 routes.patch('/congregation/:congregation_id/hospitalityGroups/reorder', is(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController.reorderGroups)
+routes.post('/congregation/:congregation_id/hospitalityGroups/sync-field-groups', is(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController.toggleUseFieldGroups)
 routes.delete('/hospitalityGroup/:hospitalityGroup_id', is(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController.delete)
 
 /* === Categorias === */
@@ -238,6 +239,7 @@ routes.delete("/cleaning/schedule-config/:config_id", is(['ADMIN_CONGREGATION', 
 routes.post("/cleaning/groups/congregation/:congregation_id", is(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController.create);
 routes.get("/cleaning/groups/congregation/:congregation_id", is(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController.getGroups);
 routes.patch("/cleaning/groups/congregation/:congregation_id/reorder", is(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController.reorderGroups);
+routes.post("/cleaning/groups/congregation/:congregation_id/sync-field-groups", is(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController.toggleUseFieldGroups);
 routes.get("/cleaning/groups/:group_id", is(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController.getGroup);
 routes.patch("/cleaning/groups/:group_id", is(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController.update);
 routes.delete("/cleaning/groups/:group_id", is(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController.delete);

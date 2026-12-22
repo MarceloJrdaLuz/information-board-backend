@@ -114,4 +114,10 @@ export class Congregation {
 
   @Column({ type: "boolean", default: false })
   has_active_consent: boolean
+
+  @Column({ name: "cleaning_uses_field_groups", type: "boolean", default: false })
+  cleaningUsesFieldGroups: boolean
+
+  @Column({ name: "hospitality_uses_field_groups", type: "boolean", default: false })
+  hospitalityUsesFieldGroups: boolean
 }

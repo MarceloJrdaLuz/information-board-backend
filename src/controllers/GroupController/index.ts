@@ -11,6 +11,7 @@ import { Group } from "../../entities/Group";
 import { GroupOverseers } from "../../entities/GroupOverseers";
 import { hasPrivilege } from "../../helpers/publisherPrivilegeHelper";
 import { PrivilegeCode } from "../../types/privileges";
+import { syncLinkedModulesForCongregation } from "../../services/FieldServiceGroupSyncService";
 
 class GroupController {
     async create(req: CustomRequest<BodyGroupCreateTypes>, res: Response) {
@@ -80,6 +81,8 @@ class GroupController {
         publisher.groupOverseers = groupOverseers;
         publisher.group = newGroupWithOverseers
         await publisherRepository.save(publisher);
+
+        await syncLinkedModulesForCongregation(congregation_id);
 
         // Retorne a resposta JSON
         const { congregation: _, ...rest } = newGroupWithOverseers;
@@ -157,7 +160,10 @@ class GroupController {
         const { group_id } = req.params
         const { publishers_ids } = req.body
 
-        const group = await groupRepository.findOneBy({ id: group_id })
+        const group = await groupRepository.findOne({
+            where: { id: group_id },
+            relations: ["congregation"]
+        })
 
         if (!group) throw new NotFoundError(messageErrors.notFound.group)
 
@@ -179,6 +185,8 @@ class GroupController {
 
         // Aguardar a resolução de todas as promessas
         const updatedPublishers = await Promise.all(publisherPromises);
+
+        await syncLinkedModulesForCongregation(group.congregation?.id);
 
         res.send()
     }
@@ -227,7 +235,10 @@ class GroupController {
         const { group_id } = req.params
         const { publishers_ids } = req.body
 
-        const group = await groupRepository.findOneBy({ id: group_id })
+        const group = await groupRepository.findOne({
+            where: { id: group_id },
+            relations: ["congregation"]
+        })
 
         if (!group) throw new NotFoundError(messageErrors.notFound.group)
 
@@ -248,6 +259,8 @@ class GroupController {
 
         // Aguardar a resolução de todas as promessas
         await Promise.all(publisherPromises);
+
+        await syncLinkedModulesForCongregation(group.congregation?.id);
 
         res.send()
     }
@@ -319,6 +332,8 @@ class GroupController {
             if (updatedGroups.length > 0) {
                 await groupRepository.save(updatedGroups)
             }
+
+            await syncLinkedModulesForCongregation(congregationId)
         }
 
         return res.status(200).end()
@@ -358,6 +373,7 @@ class GroupController {
         });
 
         await groupRepository.save(updatedGroups);
+        await syncLinkedModulesForCongregation(congregation_id);
         return res.status(200).json(updatedGroups);
     }
 

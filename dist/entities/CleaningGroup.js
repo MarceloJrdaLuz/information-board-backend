@@ -40,6 +40,10 @@ __decorate([
     __metadata("design:type", String)
 ], CleaningGroup.prototype, "dayPreference", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ name: "field_service_group_id", type: "uuid", nullable: true }),
+    __metadata("design:type", Object)
+], CleaningGroup.prototype, "fieldServiceGroupId", void 0);
+__decorate([
     (0, typeorm_1.ManyToMany)(() => Publisher_1.Publisher),
     (0, typeorm_1.JoinTable)(),
     __metadata("design:type", Array)

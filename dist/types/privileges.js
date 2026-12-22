@@ -23,6 +23,7 @@ var Privileges;
     Privileges["MIDIAS"] = "M\u00EDdias";
     Privileges["SOMEMIDIAS"] = "Som e M\u00EDdias";
     Privileges["PEDESTAL"] = "Pedestal";
+    Privileges["ABRIRFECHARSALAO"] = "Abrir e Fechar o Sal\u00E3o";
 })(Privileges = exports.Privileges || (exports.Privileges = {}));
 var PrivilegeCode;
 (function (PrivilegeCode) {
@@ -45,4 +46,5 @@ var PrivilegeCode;
     PrivilegeCode["MEDIA"] = "MEDIA";
     PrivilegeCode["SOUND_AND_MEDIA"] = "SOUND_AND_MEDIA";
     PrivilegeCode["STAGE_ATTENDANT"] = "STAGE_ATTENDANT";
+    PrivilegeCode["OPEN_AND_CLOSE_HALL"] = "OPEN_AND_CLOSE_HALL";
 })(PrivilegeCode = exports.PrivilegeCode || (exports.PrivilegeCode = {}));

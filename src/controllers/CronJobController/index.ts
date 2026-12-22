@@ -790,8 +790,8 @@ class CronJobController {
                     if (schedule.chairman?.id) addAssignment(schedule.chairman, "Presidente da Reunião")
                     if (schedule.openingPrayer?.id) addAssignment(schedule.openingPrayer, "Oração Inicial")
                     if (schedule.closingPrayer?.id) addAssignment(schedule.closingPrayer, "Oração Final")
-                    if (schedule.auxCounselor1?.id) addAssignment(schedule.auxCounselor1, "Conselheiro - Sala Auxiliar 1")
-                    if (schedule.auxCounselor2?.id) addAssignment(schedule.auxCounselor2, "Conselheiro - Sala Auxiliar 2")
+                    if (schedule.auxCounselor1?.id) addAssignment(schedule.auxCounselor1, "Dirigente - Sala Auxiliar 1")
+                    if (schedule.auxCounselor2?.id) addAssignment(schedule.auxCounselor2, "Dirigente - Sala Auxiliar 2")
                     if (schedule.cbsConductor?.id) addAssignment(schedule.cbsConductor, "Dirigente do Estudo Bíblico de Congregação")
                     if (schedule.cbsReader?.id) addAssignment(schedule.cbsReader, "Leitor do Estudo Bíblico de Congregação")
 
