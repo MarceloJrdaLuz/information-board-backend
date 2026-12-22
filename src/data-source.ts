@@ -39,6 +39,7 @@ export const AppDataSource = new DataSource({
         min: 0, // não mantém conexões ociosas presas quando a função serverless congela
         idleTimeoutMillis: 10000, // fecha conexões ociosas após 10s
         connectionTimeoutMillis: 10000, // timeout de 10s para adquirir conexão
+        ...(environment !== "local" ? { options: "-c idle_session_timeout=60000" } : {}), // força o Postgres a encerrar sessões ociosas após 60s mesmo se a função serverless congelar
     },
 });
 

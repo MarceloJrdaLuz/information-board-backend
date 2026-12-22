@@ -34,7 +34,8 @@ exports.AppDataSource = new typeorm_1.DataSource({
         max: environment === "local" ? 5 : 2,
         min: 0,
         idleTimeoutMillis: 10000,
-        connectionTimeoutMillis: 10000, // timeout de 10s para adquirir conexão
+        connectionTimeoutMillis: 10000,
+        ...(environment !== "local" ? { options: "-c idle_session_timeout=60000" } : {}), // força o Postgres a encerrar sessões ociosas após 60s mesmo se a função serverless congelar
     },
 });
 // Função para inicializar o DataSource uma única vez
