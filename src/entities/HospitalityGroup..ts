@@ -26,6 +26,9 @@ export class HospitalityGroup {
   @Column({ type: "int", nullable: true })
   position: number | null
 
+  @Column({ name: "field_service_group_id", type: "uuid", nullable: true })
+  fieldServiceGroupId: string | null
+
   @OneToMany(() => Publisher, publisher => publisher.hospitalityGroup)
   members: Publisher[]
 

@@ -8,6 +8,7 @@ const messageErrors_1 = require("../../helpers/messageErrors");
 const publisherRepository_1 = require("../../repositories/publisherRepository");
 const publisherPrivilegeHelper_1 = require("../../helpers/publisherPrivilegeHelper");
 const privileges_1 = require("../../types/privileges");
+const FieldServiceGroupSyncService_1 = require("../../services/FieldServiceGroupSyncService");
 class GroupController {
     async create(req, res) {
         const { name, number, congregation_id, publisher_id } = req.body;
@@ -60,6 +61,7 @@ class GroupController {
         publisher.groupOverseers = groupOverseers;
         publisher.group = newGroupWithOverseers;
         await publisherRepository_1.publisherRepository.save(publisher);
+        await (0, FieldServiceGroupSyncService_1.syncLinkedModulesForCongregation)(congregation_id);
         // Retorne a resposta JSON
         const { congregation: _, ...rest } = newGroupWithOverseers;
         return res.json(rest);
@@ -121,9 +123,13 @@ class GroupController {
         res.status(200).json(groupWith);
     }
     async addPublishersGroup(req, res) {
+        var _a;
         const { group_id } = req.params;
         const { publishers_ids } = req.body;
-        const group = await groupRepository_1.groupRepository.findOneBy({ id: group_id });
+        const group = await groupRepository_1.groupRepository.findOne({
+            where: { id: group_id },
+            relations: ["congregation"]
+        });
         if (!group)
             throw new api_errors_1.NotFoundError(messageErrors_1.messageErrors.notFound.group);
         const publisherPromises = publishers_ids.map(async (publisher_id) => {
@@ -143,6 +149,7 @@ class GroupController {
         });
         // Aguardar a resolução de todas as promessas
         const updatedPublishers = await Promise.all(publisherPromises);
+        await (0, FieldServiceGroupSyncService_1.syncLinkedModulesForCongregation)((_a = group.congregation) === null || _a === void 0 ? void 0 : _a.id);
         res.send();
     }
     async updateGroupOverseer(req, res) {
@@ -182,9 +189,13 @@ class GroupController {
         }
     }
     async removePublishersGroup(req, res) {
+        var _a;
         const { group_id } = req.params;
         const { publishers_ids } = req.body;
-        const group = await groupRepository_1.groupRepository.findOneBy({ id: group_id });
+        const group = await groupRepository_1.groupRepository.findOne({
+            where: { id: group_id },
+            relations: ["congregation"]
+        });
         if (!group)
             throw new api_errors_1.NotFoundError(messageErrors_1.messageErrors.notFound.group);
         const publisherPromises = publishers_ids.map(async (publisher_id) => {
@@ -203,6 +214,7 @@ class GroupController {
         });
         // Aguardar a resolução de todas as promessas
         await Promise.all(publisherPromises);
+        await (0, FieldServiceGroupSyncService_1.syncLinkedModulesForCongregation)((_a = group.congregation) === null || _a === void 0 ? void 0 : _a.id);
         res.send();
     }
     async delete(req, res) {
@@ -261,6 +273,7 @@ class GroupController {
             if (updatedGroups.length > 0) {
                 await groupRepository_1.groupRepository.save(updatedGroups);
             }
+            await (0, FieldServiceGroupSyncService_1.syncLinkedModulesForCongregation)(congregationId);
         }
         return res.status(200).end();
     }
@@ -291,6 +304,7 @@ class GroupController {
             updatedGroups.push(group);
         });
         await groupRepository_1.groupRepository.save(updatedGroups);
+        await (0, FieldServiceGroupSyncService_1.syncLinkedModulesForCongregation)(congregation_id);
         return res.status(200).json(updatedGroups);
     }
 }

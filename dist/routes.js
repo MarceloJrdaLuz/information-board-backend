@@ -195,6 +195,7 @@ routes.post('/congregation/:congregation_id/hospitalityGroup', (0, permissions_1
 routes.patch('/hospitalityGroup/:hospitalityGroup_id', (0, permissions_1.is)(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController_1.default.update);
 routes.patch('/congregation/:congregation_id/groups/reorder', (0, permissions_1.is)(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController_1.default.reorderGroups);
 routes.patch('/congregation/:congregation_id/hospitalityGroups/reorder', (0, permissions_1.is)(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController_1.default.reorderGroups);
+routes.post('/congregation/:congregation_id/hospitalityGroups/sync-field-groups', (0, permissions_1.is)(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController_1.default.toggleUseFieldGroups);
 routes.delete('/hospitalityGroup/:hospitalityGroup_id', (0, permissions_1.is)(['ADMIN_CONGREGATION', "TALK_MANAGER"]), HospitalityGroupController_1.default.delete);
 /* === Categorias === */
 routes.post('/category', (0, permissions_1.is)(['ADMIN']), CategoryController_1.default.create);
@@ -209,6 +210,7 @@ routes.delete("/cleaning/schedule-config/:config_id", (0, permissions_1.is)(['AD
 routes.post("/cleaning/groups/congregation/:congregation_id", (0, permissions_1.is)(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController_1.default.create);
 routes.get("/cleaning/groups/congregation/:congregation_id", (0, permissions_1.is)(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController_1.default.getGroups);
 routes.patch("/cleaning/groups/congregation/:congregation_id/reorder", (0, permissions_1.is)(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController_1.default.reorderGroups);
+routes.post("/cleaning/groups/congregation/:congregation_id/sync-field-groups", (0, permissions_1.is)(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController_1.default.toggleUseFieldGroups);
 routes.get("/cleaning/groups/:group_id", (0, permissions_1.is)(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController_1.default.getGroup);
 routes.patch("/cleaning/groups/:group_id", (0, permissions_1.is)(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController_1.default.update);
 routes.delete("/cleaning/groups/:group_id", (0, permissions_1.is)(['ADMIN_CONGREGATION', 'CLEANING_MANAGER']), CleaningGroupController_1.default.delete);

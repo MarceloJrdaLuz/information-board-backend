@@ -26,6 +26,9 @@ export class CleaningGroup {
   })
   dayPreference: string;
 
+  @Column({ name: "field_service_group_id", type: "uuid", nullable: true })
+  fieldServiceGroupId: string | null;
+
   @ManyToMany(() => Publisher)
   @JoinTable()
   publishers: Publisher[];

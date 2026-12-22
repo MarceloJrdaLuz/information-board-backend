@@ -17,6 +17,8 @@ import {
     ParamsHospitalityGroupTypes
 } from "./types"
 import { hospitalityGroupRepository } from "../../repositories/hospitalityGroupRepository"
+import { syncHospitalityGroupsWithFieldService } from "../../services/FieldServiceGroupSyncService"
+import { Request } from "express"
 
 class HospitalityGroupController {
     async create(req: CustomRequestPT<ParamsCreateHospitalityGroupTypes, BodyHospitalityGroupCreateTypes>, res: Response) {
@@ -268,6 +270,38 @@ class HospitalityGroupController {
         await hospitalityGroupRepository.save(updatedGroups)
 
         return res.status(200).json(updatedGroups)
+    }
+
+    async toggleUseFieldGroups(req: Request, res: Response) {
+        const { congregation_id } = req.params
+        const { enabled } = req.body
+
+        const congregation = await congregationRepository.findOneBy({ id: congregation_id })
+        if (!congregation) {
+            throw new NotFoundError(messageErrors.notFound.congregation)
+        }
+
+        congregation.hospitalityUsesFieldGroups = Boolean(enabled)
+        await congregationRepository.save(congregation)
+
+        if (congregation.hospitalityUsesFieldGroups) {
+            const groups = await syncHospitalityGroupsWithFieldService(congregation_id)
+            return res.status(200).json({
+                hospitalityUsesFieldGroups: true,
+                groups,
+            })
+        }
+
+        const groups = await hospitalityGroupRepository.find({
+            where: { congregation: { id: congregation_id } },
+            relations: ["members", "host"],
+            order: { position: "ASC" },
+        })
+
+        return res.status(200).json({
+            hospitalityUsesFieldGroups: false,
+            groups,
+        })
     }
 }
 

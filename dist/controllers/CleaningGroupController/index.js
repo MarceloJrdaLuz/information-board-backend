@@ -10,6 +10,7 @@ const cleaningScheduleRepository_1 = require("../../repositories/cleaningSchedul
 const cleaningGroupUnavailabilityRepository_1 = require("../../repositories/cleaningGroupUnavailabilityRepository");
 const publisherPrivilegeHelper_1 = require("../../helpers/publisherPrivilegeHelper");
 const privileges_1 = require("../../types/privileges");
+const FieldServiceGroupSyncService_1 = require("../../services/FieldServiceGroupSyncService");
 class CleaningGroupController {
     async create(req, res) {
         const { congregation_id } = req.params;
@@ -230,6 +231,32 @@ class CleaningGroupController {
         });
         await cleaningGroupRepository_1.cleaningGroupRepository.save(updatedGroups);
         return res.status(200).json(updatedGroups);
+    }
+    async toggleUseFieldGroups(req, res) {
+        const { congregation_id } = req.params;
+        const { enabled } = req.body;
+        const congregation = await congregationRepository_1.congregationRepository.findOneBy({ id: congregation_id });
+        if (!congregation) {
+            throw new api_errors_1.NotFoundError(messageErrors_1.messageErrors.notFound.congregation);
+        }
+        congregation.cleaningUsesFieldGroups = Boolean(enabled);
+        await congregationRepository_1.congregationRepository.save(congregation);
+        if (congregation.cleaningUsesFieldGroups) {
+            const groups = await (0, FieldServiceGroupSyncService_1.syncCleaningGroupsWithFieldService)(congregation_id);
+            return res.status(200).json({
+                cleaningUsesFieldGroups: true,
+                groups,
+            });
+        }
+        const groups = await cleaningGroupRepository_1.cleaningGroupRepository.find({
+            where: { congregation: { id: congregation_id } },
+            relations: ["publishers"],
+            order: { order: "ASC" },
+        });
+        return res.status(200).json({
+            cleaningUsesFieldGroups: false,
+            groups,
+        });
     }
 }
 exports.default = new CleaningGroupController();

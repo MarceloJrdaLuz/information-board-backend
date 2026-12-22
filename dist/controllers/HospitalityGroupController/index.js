@@ -10,6 +10,7 @@ const messageErrors_1 = require("../../helpers/messageErrors");
 const congregationRepository_1 = require("../../repositories/congregationRepository");
 const publisherRepository_1 = require("../../repositories/publisherRepository");
 const hospitalityGroupRepository_1 = require("../../repositories/hospitalityGroupRepository");
+const FieldServiceGroupSyncService_1 = require("../../services/FieldServiceGroupSyncService");
 class HospitalityGroupController {
     async create(req, res) {
         var _a;
@@ -225,6 +226,32 @@ class HospitalityGroupController {
         // Salva todas as alterações em uma única operação
         await hospitalityGroupRepository_1.hospitalityGroupRepository.save(updatedGroups);
         return res.status(200).json(updatedGroups);
+    }
+    async toggleUseFieldGroups(req, res) {
+        const { congregation_id } = req.params;
+        const { enabled } = req.body;
+        const congregation = await congregationRepository_1.congregationRepository.findOneBy({ id: congregation_id });
+        if (!congregation) {
+            throw new api_errors_1.NotFoundError(messageErrors_1.messageErrors.notFound.congregation);
+        }
+        congregation.hospitalityUsesFieldGroups = Boolean(enabled);
+        await congregationRepository_1.congregationRepository.save(congregation);
+        if (congregation.hospitalityUsesFieldGroups) {
+            const groups = await (0, FieldServiceGroupSyncService_1.syncHospitalityGroupsWithFieldService)(congregation_id);
+            return res.status(200).json({
+                hospitalityUsesFieldGroups: true,
+                groups,
+            });
+        }
+        const groups = await hospitalityGroupRepository_1.hospitalityGroupRepository.find({
+            where: { congregation: { id: congregation_id } },
+            relations: ["members", "host"],
+            order: { position: "ASC" },
+        });
+        return res.status(200).json({
+            hospitalityUsesFieldGroups: false,
+            groups,
+        });
     }
 }
 exports.default = new HospitalityGroupController();

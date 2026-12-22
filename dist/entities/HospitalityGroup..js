@@ -44,6 +44,10 @@ __decorate([
     __metadata("design:type", Object)
 ], HospitalityGroup.prototype, "position", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ name: "field_service_group_id", type: "uuid", nullable: true }),
+    __metadata("design:type", Object)
+], HospitalityGroup.prototype, "fieldServiceGroupId", void 0);
+__decorate([
     (0, typeorm_1.OneToMany)(() => Publisher_1.Publisher, publisher => publisher.hospitalityGroup),
     __metadata("design:type", Array)
 ], HospitalityGroup.prototype, "members", void 0);
