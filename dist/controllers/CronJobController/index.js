@@ -689,9 +689,9 @@ class CronJobController {
                     if ((_7 = schedule.closingPrayer) === null || _7 === void 0 ? void 0 : _7.id)
                         addAssignment(schedule.closingPrayer, "Oração Final");
                     if ((_8 = schedule.auxCounselor1) === null || _8 === void 0 ? void 0 : _8.id)
-                        addAssignment(schedule.auxCounselor1, "Conselheiro - Sala Auxiliar 1");
+                        addAssignment(schedule.auxCounselor1, "Dirigente - Sala Auxiliar 1");
                     if ((_9 = schedule.auxCounselor2) === null || _9 === void 0 ? void 0 : _9.id)
-                        addAssignment(schedule.auxCounselor2, "Conselheiro - Sala Auxiliar 2");
+                        addAssignment(schedule.auxCounselor2, "Dirigente - Sala Auxiliar 2");
                     if ((_10 = schedule.cbsConductor) === null || _10 === void 0 ? void 0 : _10.id)
                         addAssignment(schedule.cbsConductor, "Dirigente do Estudo Bíblico de Congregação");
                     if ((_11 = schedule.cbsReader) === null || _11 === void 0 ? void 0 : _11.id)

@@ -48,16 +48,21 @@ export class MechanicalScheduleService {
             config = mechanicalScheduleConfigRepository.create({
                 congregation_id: congregationId,
                 combineSoundAndMedia: false,
+                combineOpenAndCloseHall: false,
                 midweekAttendantsCount: 2,
                 midweekSoundCount: 1,
                 midweekMediaCount: 1,
                 midweekRovingMicsCount: 2,
                 midweekStageMicsCount: 1,
+                midweekOpenHallCount: 0,
+                midweekCloseHallCount: 0,
                 weekendAttendantsCount: 2,
                 weekendSoundCount: 1,
                 weekendMediaCount: 1,
                 weekendRovingMicsCount: 2,
-                weekendStageMicsCount: 1
+                weekendStageMicsCount: 1,
+                weekendOpenHallCount: 0,
+                weekendCloseHallCount: 0
             });
             await mechanicalScheduleConfigRepository.save(config);
         }
@@ -693,7 +698,7 @@ export class MechanicalScheduleService {
             throw new NotFoundError("Publicador não encontrado.");
         }
 
-        const rolePrivilegeMap: Record<RoleEnum, { pt: string; en: string; code: PrivilegeCode }> = {
+        const rolePrivilegeMap: Partial<Record<RoleEnum, { pt: string; en: string; code: PrivilegeCode }>> = {
             [RoleEnum.ATTENDANT]: { pt: "Indicador", en: "Attendant", code: PrivilegeCode.ATTENDANT },
             [RoleEnum.SOUND]: { pt: "Som", en: "Sound", code: PrivilegeCode.SOUND },
             [RoleEnum.MEDIA]: { pt: "Mídias", en: "Media", code: PrivilegeCode.MEDIA },

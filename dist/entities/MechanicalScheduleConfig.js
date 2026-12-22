@@ -34,6 +34,10 @@ __decorate([
 __decorate([
     (0, typeorm_1.Column)({ type: "boolean", default: false }),
     __metadata("design:type", Boolean)
+], MechanicalScheduleConfig.prototype, "combineOpenAndCloseHall", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: "boolean", default: false }),
+    __metadata("design:type", Boolean)
 ], MechanicalScheduleConfig.prototype, "sameTeamWholeWeek", void 0);
 __decorate([
     (0, typeorm_1.Column)({ type: "int", default: 2 }),
@@ -56,6 +60,14 @@ __decorate([
     __metadata("design:type", Number)
 ], MechanicalScheduleConfig.prototype, "midweekStageMicsCount", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ type: "int", default: 0 }),
+    __metadata("design:type", Number)
+], MechanicalScheduleConfig.prototype, "midweekOpenHallCount", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: "int", default: 0 }),
+    __metadata("design:type", Number)
+], MechanicalScheduleConfig.prototype, "midweekCloseHallCount", void 0);
+__decorate([
     (0, typeorm_1.Column)({ type: "int", default: 2 }),
     __metadata("design:type", Number)
 ], MechanicalScheduleConfig.prototype, "weekendAttendantsCount", void 0);
@@ -75,6 +87,14 @@ __decorate([
     (0, typeorm_1.Column)({ type: "int", default: 1 }),
     __metadata("design:type", Number)
 ], MechanicalScheduleConfig.prototype, "weekendStageMicsCount", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: "int", default: 0 }),
+    __metadata("design:type", Number)
+], MechanicalScheduleConfig.prototype, "weekendOpenHallCount", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: "int", default: 0 }),
+    __metadata("design:type", Number)
+], MechanicalScheduleConfig.prototype, "weekendCloseHallCount", void 0);
 __decorate([
     (0, typeorm_1.CreateDateColumn)(),
     __metadata("design:type", Date)

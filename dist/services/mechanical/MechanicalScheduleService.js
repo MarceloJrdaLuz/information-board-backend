@@ -33,16 +33,21 @@ class MechanicalScheduleService {
             config = mechanicalScheduleConfigRepository_1.mechanicalScheduleConfigRepository.create({
                 congregation_id: congregationId,
                 combineSoundAndMedia: false,
+                combineOpenAndCloseHall: false,
                 midweekAttendantsCount: 2,
                 midweekSoundCount: 1,
                 midweekMediaCount: 1,
                 midweekRovingMicsCount: 2,
                 midweekStageMicsCount: 1,
+                midweekOpenHallCount: 0,
+                midweekCloseHallCount: 0,
                 weekendAttendantsCount: 2,
                 weekendSoundCount: 1,
                 weekendMediaCount: 1,
                 weekendRovingMicsCount: 2,
-                weekendStageMicsCount: 1
+                weekendStageMicsCount: 1,
+                weekendOpenHallCount: 0,
+                weekendCloseHallCount: 0
             });
             await mechanicalScheduleConfigRepository_1.mechanicalScheduleConfigRepository.save(config);
         }
