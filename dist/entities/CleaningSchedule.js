@@ -41,6 +41,10 @@ __decorate([
     (0, typeorm_1.Column)({ type: "date" }),
     __metadata("design:type", String)
 ], CleaningSchedule.prototype, "date", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: "is_general_cleaning", type: "boolean", default: false }),
+    __metadata("design:type", Boolean)
+], CleaningSchedule.prototype, "isGeneralCleaning", void 0);
 CleaningSchedule = __decorate([
     (0, typeorm_1.Entity)("cleaning_schedule")
 ], CleaningSchedule);

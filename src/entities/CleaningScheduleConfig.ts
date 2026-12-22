@@ -20,4 +20,7 @@ export class CleaningScheduleConfig {
     default: CleaningScheduleMode.WEEKLY
   })
   mode: CleaningScheduleMode;
+
+  @Column({ name: "show_group_members", type: "boolean", default: true })
+  showGroupMembers: boolean;
 }

@@ -8,7 +8,7 @@ class CleaningScheduleConfigController {
     // Criar configuração
     async create(req, res) {
         const { congregation_id } = req.params;
-        const { mode } = req.body;
+        const { mode, showGroupMembers } = req.body;
         const congregation = await congregationRepository_1.congregationRepository.findOneBy({ id: congregation_id });
         if (!congregation) {
             throw new api_errors_1.BadRequestError(messageErrors_1.messageErrors.notFound.congregation);
@@ -22,6 +22,7 @@ class CleaningScheduleConfigController {
         const config = cleaningScheduleConfigRepository_1.cleaningScheduleConfigRepository.create({
             congregation,
             mode,
+            showGroupMembers: showGroupMembers !== null && showGroupMembers !== void 0 ? showGroupMembers : true,
         });
         await cleaningScheduleConfigRepository_1.cleaningScheduleConfigRepository.save(config)
             .then(() => res.status(201).json(config))
@@ -33,12 +34,15 @@ class CleaningScheduleConfigController {
     // Atualizar configuração
     async update(req, res) {
         const { config_id: id } = req.params;
-        const { mode } = req.body;
+        const { mode, showGroupMembers } = req.body;
         const config = await cleaningScheduleConfigRepository_1.cleaningScheduleConfigRepository.findOneBy({ id });
         if (!config) {
             throw new api_errors_1.NotFoundError("Cleaning schedule configuration not found");
         }
         config.mode = mode !== null && mode !== void 0 ? mode : config.mode;
+        if (showGroupMembers !== undefined) {
+            config.showGroupMembers = Boolean(showGroupMembers);
+        }
         await cleaningScheduleConfigRepository_1.cleaningScheduleConfigRepository.save(config)
             .then(result => res.status(200).json(result))
             .catch(err => {

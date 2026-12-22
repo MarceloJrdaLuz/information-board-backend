@@ -349,19 +349,24 @@ class CleaningScheduleController {
                 .execute();
         }
 
-        const schedules = await cleaningScheduleRepository.find({
-            where: {
-                congregation_id,
-                date: MoreThanOrEqual(minDate),
-            },
-            relations: [
-                "group",
-                "group.publishers",
-                "group.publishers.family",
-                "group.publishers.family.responsible"
-            ],
-            order: { date: "ASC" }
-        });
+        const [schedules, config] = await Promise.all([
+            cleaningScheduleRepository.find({
+                where: {
+                    congregation_id,
+                    date: MoreThanOrEqual(minDate),
+                },
+                relations: [
+                    "group",
+                    "group.publishers",
+                    "group.publishers.family",
+                    "group.publishers.family.responsible"
+                ],
+                order: { date: "ASC" }
+            }),
+            cleaningScheduleConfigRepository.findOne({
+                where: { congregation: { id: congregation_id } }
+            })
+        ]);
 
         const schedulesProcessed = schedules.map(schedule => {
             const orderedPublishers = organizePublishersByFamily(schedule.group.publishers);
@@ -381,7 +386,10 @@ class CleaningScheduleController {
             };
         });
 
-        return res.status(200).json({ schedules: schedulesProcessed });
+        return res.status(200).json({
+            schedules: schedulesProcessed,
+            showGroupMembers: config?.showGroupMembers ?? true
+        });
     }
 
     async delete(req: Request, res: Response) {
@@ -416,10 +424,10 @@ class CleaningScheduleController {
 
     async updateGroup(req: Request, res: Response) {
         const { id } = req.params;
-        const { group_id } = req.body;
+        const { group_id, isGeneralCleaning } = req.body;
 
-        if (!group_id) {
-            throw new BadRequestError("group_id é obrigatório.");
+        if (!group_id && isGeneralCleaning === undefined) {
+            throw new BadRequestError("group_id ou isGeneralCleaning é obrigatório.");
         }
 
         const schedule = await cleaningScheduleRepository.findOne({
@@ -431,24 +439,46 @@ class CleaningScheduleController {
             throw new NotFoundError("Programação de limpeza não encontrada.");
         }
 
-        const group = await cleaningGroupRepository.findOne({
-            where: { id: group_id, congregation: { id: schedule.congregation_id } },
-            relations: [
-                "publishers",
-                "publishers.family",
-                "publishers.family.responsible"
-            ]
-        });
+        let targetGroup = schedule.group;
 
-        if (!group) {
-            throw new NotFoundError("Grupo de limpeza não encontrado nesta congregação.");
+        if (group_id) {
+            const group = await cleaningGroupRepository.findOne({
+                where: { id: group_id, congregation: { id: schedule.congregation_id } },
+                relations: [
+                    "publishers",
+                    "publishers.family",
+                    "publishers.family.responsible"
+                ]
+            });
+
+            if (!group) {
+                throw new NotFoundError("Grupo de limpeza não encontrado nesta congregação.");
+            }
+
+            schedule.group_id = group_id;
+            schedule.group = group;
+            targetGroup = group;
+        } else {
+            const loadedGroup = await cleaningGroupRepository.findOne({
+                where: { id: schedule.group_id },
+                relations: [
+                    "publishers",
+                    "publishers.family",
+                    "publishers.family.responsible"
+                ]
+            });
+            if (loadedGroup) {
+                targetGroup = loadedGroup;
+            }
         }
 
-        schedule.group_id = group_id;
-        schedule.group = group;
+        if (isGeneralCleaning !== undefined) {
+            schedule.isGeneralCleaning = Boolean(isGeneralCleaning);
+        }
+
         const saved = await cleaningScheduleRepository.save(schedule);
 
-        const orderedPublishers = organizePublishersByFamily(group.publishers);
+        const orderedPublishers = organizePublishersByFamily(targetGroup?.publishers ?? []);
         const date = dayjs(saved.date);
 
         return res.status(200).json({
@@ -456,7 +486,7 @@ class CleaningScheduleController {
             weekdayNumber: date.isoWeekday(),
             weekdayName: date.format("dddd"),
             group: {
-                ...group,
+                ...targetGroup,
                 publishers: orderedPublishers
             }
         });

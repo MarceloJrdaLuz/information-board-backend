@@ -6,6 +6,7 @@ export type ParamsConfigCreate = {
 
 export type BodyConfigCreate = {
     mode: CleaningScheduleMode;
+    showGroupMembers?: boolean;
 };
 
 export type ParamsConfigUpdate = {
@@ -13,7 +14,8 @@ export type ParamsConfigUpdate = {
 };
 
 export type BodyConfigUpdate = {
-    mode: CleaningScheduleMode;
+    mode?: CleaningScheduleMode;
+    showGroupMembers?: boolean;
 };
 
 export type ParamsGetCongregationConfig = {

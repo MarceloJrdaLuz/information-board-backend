@@ -928,7 +928,8 @@ class PublisherControler {
     // 🔹 Mapeia designações de limpeza
     const cleaningAssignments = cleaningSchedules.map((c) => ({
       role: "Limpeza do Salão",
-      date: c.date
+      date: c.date,
+      isGeneralCleaning: Boolean(c.isGeneralCleaning),
     }));
 
     const fieldServiceRotationMapped: UnifiedAssignment[] =
