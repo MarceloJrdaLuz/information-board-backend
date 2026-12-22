@@ -655,6 +655,10 @@ export class MechanicalScheduleService {
                 return hasPrivilege(pub, PrivilegeCode.MICROPHONE_ATTENDANT);
             case RoleEnum.STAGE_MIC:
                 return hasPrivilege(pub, PrivilegeCode.STAGE_ATTENDANT);
+            case RoleEnum.OPEN_HALL:
+            case RoleEnum.CLOSE_HALL:
+            case RoleEnum.OPEN_AND_CLOSE_HALL:
+                return hasPrivilege(pub, PrivilegeCode.OPEN_AND_CLOSE_HALL);
             default:
                 return true;
         }
@@ -680,7 +684,8 @@ export class MechanicalScheduleService {
             canMedia: hasPrivilege(pub, PrivilegeCode.MEDIA),
             canSoundAndMedia: hasPrivilege(pub, PrivilegeCode.SOUND_AND_MEDIA),
             canRovingMic: hasPrivilege(pub, PrivilegeCode.MICROPHONE_ATTENDANT),
-            canStageMic: hasPrivilege(pub, PrivilegeCode.STAGE_ATTENDANT)
+            canStageMic: hasPrivilege(pub, PrivilegeCode.STAGE_ATTENDANT),
+            canOpenCloseHall: hasPrivilege(pub, PrivilegeCode.OPEN_AND_CLOSE_HALL)
         }));
     }
 
@@ -704,7 +709,10 @@ export class MechanicalScheduleService {
             [RoleEnum.MEDIA]: { pt: "Mídias", en: "Media", code: PrivilegeCode.MEDIA },
             [RoleEnum.SOUND_AND_MEDIA]: { pt: "Som e Mídias", en: "Sound and Media", code: PrivilegeCode.SOUND_AND_MEDIA },
             [RoleEnum.ROVING_MIC]: { pt: "Microfone Volante", en: "Microphone Attendant", code: PrivilegeCode.MICROPHONE_ATTENDANT },
-            [RoleEnum.STAGE_MIC]: { pt: "Pedestal", en: "Stage Attendant", code: PrivilegeCode.STAGE_ATTENDANT }
+            [RoleEnum.STAGE_MIC]: { pt: "Pedestal", en: "Stage Attendant", code: PrivilegeCode.STAGE_ATTENDANT },
+            [RoleEnum.OPEN_HALL]: { pt: "Abrir e Fechar o Salão", en: "Open and Close Hall", code: PrivilegeCode.OPEN_AND_CLOSE_HALL },
+            [RoleEnum.CLOSE_HALL]: { pt: "Abrir e Fechar o Salão", en: "Open and Close Hall", code: PrivilegeCode.OPEN_AND_CLOSE_HALL },
+            [RoleEnum.OPEN_AND_CLOSE_HALL]: { pt: "Abrir e Fechar o Salão", en: "Open and Close Hall", code: PrivilegeCode.OPEN_AND_CLOSE_HALL }
         };
 
         const target = rolePrivilegeMap[role];

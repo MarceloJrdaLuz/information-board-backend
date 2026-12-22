@@ -563,6 +563,10 @@ class MechanicalScheduleService {
                 return (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.MICROPHONE_ATTENDANT);
             case mechanical_1.MechanicalRole.STAGE_MIC:
                 return (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.STAGE_ATTENDANT);
+            case mechanical_1.MechanicalRole.OPEN_HALL:
+            case mechanical_1.MechanicalRole.CLOSE_HALL:
+            case mechanical_1.MechanicalRole.OPEN_AND_CLOSE_HALL:
+                return (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.OPEN_AND_CLOSE_HALL);
             default:
                 return true;
         }
@@ -586,7 +590,8 @@ class MechanicalScheduleService {
             canMedia: (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.MEDIA),
             canSoundAndMedia: (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.SOUND_AND_MEDIA),
             canRovingMic: (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.MICROPHONE_ATTENDANT),
-            canStageMic: (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.STAGE_ATTENDANT)
+            canStageMic: (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.STAGE_ATTENDANT),
+            canOpenCloseHall: (0, publisherPrivilegeHelper_1.hasPrivilege)(pub, privileges_1.PrivilegeCode.OPEN_AND_CLOSE_HALL)
         }));
     }
     async toggleQualification(publisherId, role, enabled) {
@@ -603,7 +608,10 @@ class MechanicalScheduleService {
             [mechanical_1.MechanicalRole.MEDIA]: { pt: "Mídias", en: "Media", code: privileges_1.PrivilegeCode.MEDIA },
             [mechanical_1.MechanicalRole.SOUND_AND_MEDIA]: { pt: "Som e Mídias", en: "Sound and Media", code: privileges_1.PrivilegeCode.SOUND_AND_MEDIA },
             [mechanical_1.MechanicalRole.ROVING_MIC]: { pt: "Microfone Volante", en: "Microphone Attendant", code: privileges_1.PrivilegeCode.MICROPHONE_ATTENDANT },
-            [mechanical_1.MechanicalRole.STAGE_MIC]: { pt: "Pedestal", en: "Stage Attendant", code: privileges_1.PrivilegeCode.STAGE_ATTENDANT }
+            [mechanical_1.MechanicalRole.STAGE_MIC]: { pt: "Pedestal", en: "Stage Attendant", code: privileges_1.PrivilegeCode.STAGE_ATTENDANT },
+            [mechanical_1.MechanicalRole.OPEN_HALL]: { pt: "Abrir e Fechar o Salão", en: "Open and Close Hall", code: privileges_1.PrivilegeCode.OPEN_AND_CLOSE_HALL },
+            [mechanical_1.MechanicalRole.CLOSE_HALL]: { pt: "Abrir e Fechar o Salão", en: "Open and Close Hall", code: privileges_1.PrivilegeCode.OPEN_AND_CLOSE_HALL },
+            [mechanical_1.MechanicalRole.OPEN_AND_CLOSE_HALL]: { pt: "Abrir e Fechar o Salão", en: "Open and Close Hall", code: privileges_1.PrivilegeCode.OPEN_AND_CLOSE_HALL }
         };
         const target = rolePrivilegeMap[role];
         if (!target) {

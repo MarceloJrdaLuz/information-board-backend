@@ -18,7 +18,8 @@ export enum Privileges {
     SOM = 'Som',
     MIDIAS = 'Mídias',
     SOMEMIDIAS = 'Som e Mídias',
-    PEDESTAL = 'Pedestal'
+    PEDESTAL = 'Pedestal',
+    ABRIRFECHARSALAO = 'Abrir e Fechar o Salão'
 }
 
 export enum PrivilegeCode {
@@ -40,5 +41,6 @@ export enum PrivilegeCode {
     SOUND = "SOUND",
     MEDIA = "MEDIA",
     SOUND_AND_MEDIA = "SOUND_AND_MEDIA",
-    STAGE_ATTENDANT = "STAGE_ATTENDANT"
+    STAGE_ATTENDANT = "STAGE_ATTENDANT",
+    OPEN_AND_CLOSE_HALL = "OPEN_AND_CLOSE_HALL"
 }

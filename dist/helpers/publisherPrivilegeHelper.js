@@ -59,7 +59,8 @@ const codeToNamesMap = {
     [privileges_1.PrivilegeCode.SOUND]: { en: "Sound", pt: "Som" },
     [privileges_1.PrivilegeCode.MEDIA]: { en: "Media", pt: "Mídias" },
     [privileges_1.PrivilegeCode.SOUND_AND_MEDIA]: { en: "Sound and Media", pt: "Som e Mídias" },
-    [privileges_1.PrivilegeCode.STAGE_ATTENDANT]: { en: "Stage Attendant", pt: "Pedestal" }
+    [privileges_1.PrivilegeCode.STAGE_ATTENDANT]: { en: "Stage Attendant", pt: "Pedestal" },
+    [privileges_1.PrivilegeCode.OPEN_AND_CLOSE_HALL]: { en: "Open and Close Hall", pt: "Abrir e Fechar o Salão" }
 };
 /**
  * Returns true if the publisher has the specified privilege active at the target date.

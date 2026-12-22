@@ -66,7 +66,8 @@ const codeToNamesMap: Record<PrivilegeCode, { en: string; pt: string }> = {
     [PrivilegeCode.SOUND]: { en: "Sound", pt: "Som" },
     [PrivilegeCode.MEDIA]: { en: "Media", pt: "Mídias" },
     [PrivilegeCode.SOUND_AND_MEDIA]: { en: "Sound and Media", pt: "Som e Mídias" },
-    [PrivilegeCode.STAGE_ATTENDANT]: { en: "Stage Attendant", pt: "Pedestal" }
+    [PrivilegeCode.STAGE_ATTENDANT]: { en: "Stage Attendant", pt: "Pedestal" },
+    [PrivilegeCode.OPEN_AND_CLOSE_HALL]: { en: "Open and Close Hall", pt: "Abrir e Fechar o Salão" }
 }
 
 /**
