@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const api_errors_1 = require("../../helpers/api-errors");
 const messageErrors_1 = require("../../helpers/messageErrors");
 const termsOfUseRepository_1 = require("../../repositories/termsOfUseRepository");
+const ACTIVE_TERMS_CACHE_TTL_MS = 10 * 60 * 1000;
+const activeTermsCache = new Map();
 class TermsOfUseController {
     async create(req, res) {
         const { title, type, content, version, is_active } = req.body;
@@ -27,6 +29,9 @@ class TermsOfUseController {
             is_active: !!is_active,
         });
         const savedTerm = await termsOfUseRepository_1.termsRepository.save(term);
+        if (savedTerm.is_active) {
+            activeTermsCache.delete(type);
+        }
         return res.status(201).json(savedTerm);
     }
     async list(req, res) {
@@ -39,11 +44,19 @@ class TermsOfUseController {
     }
     async getActive(req, res) {
         const { type } = req.params;
+        const now = Date.now();
+        const cached = activeTermsCache.get(type);
+        if (cached && cached.expiresAt > now) {
+            res.setHeader("Cache-Control", "public, max-age=300");
+            return res.json(cached.term);
+        }
         const term = await termsOfUseRepository_1.termsRepository.findOne({
             where: { type, is_active: true },
         });
         if (!term)
             throw new api_errors_1.NotFoundError("Term active not found");
+        activeTermsCache.set(type, { term, expiresAt: now + ACTIVE_TERMS_CACHE_TTL_MS });
+        res.setHeader("Cache-Control", "public, max-age=300");
         return res.json(term);
     }
     async delete(req, res) {
@@ -52,6 +65,7 @@ class TermsOfUseController {
         if (!term)
             throw new api_errors_1.NotFoundError(messageErrors_1.messageErrors.notFound.term);
         await termsOfUseRepository_1.termsRepository.remove(term);
+        activeTermsCache.delete(term.type);
         return res.status(204).send();
     }
 }
