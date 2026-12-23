@@ -6,7 +6,7 @@ import { termsRepository } from "../../repositories/termsOfUseRepository"
 import { CustomRequest, ParamsCustomRequest, QueryCustomRequest } from "../../types/customRequest"
 import { BodyCreateTermsOfUse, ParamsDeleteTermsOfUse, ParamsGetActiveTermsOfUse, QueryListTermsOfUse } from "./types"
 
-const ACTIVE_TERMS_CACHE_TTL_MS = 10 * 60 * 1000
+const ACTIVE_TERMS_CACHE_TTL_MS = 30 * 60 * 1000
 const activeTermsCache = new Map<string, { term: TermsOfUse; expiresAt: number }>()
 
 class TermsOfUseController {
@@ -62,7 +62,7 @@ class TermsOfUseController {
         const now = Date.now()
         const cached = activeTermsCache.get(type)
         if (cached && cached.expiresAt > now) {
-            res.setHeader("Cache-Control", "public, max-age=300")
+            res.setHeader("Cache-Control", "public, max-age=1800")
             return res.json(cached.term)
         }
 
@@ -72,7 +72,7 @@ class TermsOfUseController {
         if (!term) throw new NotFoundError("Term active not found")
 
         activeTermsCache.set(type, { term, expiresAt: now + ACTIVE_TERMS_CACHE_TTL_MS })
-        res.setHeader("Cache-Control", "public, max-age=300")
+        res.setHeader("Cache-Control", "public, max-age=1800")
         return res.json(term)
     }
 

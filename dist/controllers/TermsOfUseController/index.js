@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const api_errors_1 = require("../../helpers/api-errors");
 const messageErrors_1 = require("../../helpers/messageErrors");
 const termsOfUseRepository_1 = require("../../repositories/termsOfUseRepository");
-const ACTIVE_TERMS_CACHE_TTL_MS = 10 * 60 * 1000;
+const ACTIVE_TERMS_CACHE_TTL_MS = 30 * 60 * 1000;
 const activeTermsCache = new Map();
 class TermsOfUseController {
     async create(req, res) {
@@ -47,7 +47,7 @@ class TermsOfUseController {
         const now = Date.now();
         const cached = activeTermsCache.get(type);
         if (cached && cached.expiresAt > now) {
-            res.setHeader("Cache-Control", "public, max-age=300");
+            res.setHeader("Cache-Control", "public, max-age=1800");
             return res.json(cached.term);
         }
         const term = await termsOfUseRepository_1.termsRepository.findOne({
@@ -56,7 +56,7 @@ class TermsOfUseController {
         if (!term)
             throw new api_errors_1.NotFoundError("Term active not found");
         activeTermsCache.set(type, { term, expiresAt: now + ACTIVE_TERMS_CACHE_TTL_MS });
-        res.setHeader("Cache-Control", "public, max-age=300");
+        res.setHeader("Cache-Control", "public, max-age=1800");
         return res.json(term);
     }
     async delete(req, res) {
