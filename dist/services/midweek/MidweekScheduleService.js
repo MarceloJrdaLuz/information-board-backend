@@ -22,6 +22,30 @@ dayjs_1.default.extend(isoWeek_1.default);
 dayjs_1.default.extend(isSameOrBefore_1.default);
 dayjs_1.default.extend(isSameOrAfter_1.default);
 class MidweekScheduleService {
+    createScheduleWithMinimalPublishersQuery() {
+        return midweekScheduleRepository_1.midweekScheduleRepository
+            .createQueryBuilder("schedule")
+            .leftJoin("schedule.chairman", "chairman")
+            .addSelect(["chairman.id", "chairman.fullName", "chairman.nickname"])
+            .leftJoin("schedule.openingPrayer", "openingPrayer")
+            .addSelect(["openingPrayer.id", "openingPrayer.fullName", "openingPrayer.nickname"])
+            .leftJoin("schedule.closingPrayer", "closingPrayer")
+            .addSelect(["closingPrayer.id", "closingPrayer.fullName", "closingPrayer.nickname"])
+            .leftJoin("schedule.auxCounselor1", "auxCounselor1")
+            .addSelect(["auxCounselor1.id", "auxCounselor1.fullName", "auxCounselor1.nickname"])
+            .leftJoin("schedule.auxCounselor2", "auxCounselor2")
+            .addSelect(["auxCounselor2.id", "auxCounselor2.fullName", "auxCounselor2.nickname"])
+            .leftJoin("schedule.cbsConductor", "cbsConductor")
+            .addSelect(["cbsConductor.id", "cbsConductor.fullName", "cbsConductor.nickname"])
+            .leftJoin("schedule.cbsReader", "cbsReader")
+            .addSelect(["cbsReader.id", "cbsReader.fullName", "cbsReader.nickname"])
+            .leftJoinAndSelect("schedule.parts", "parts")
+            .leftJoin("parts.assignedPublisher", "assignedPublisher")
+            .addSelect(["assignedPublisher.id", "assignedPublisher.fullName", "assignedPublisher.nickname"])
+            .leftJoin("parts.assistantPublisher", "assistantPublisher")
+            .addSelect(["assistantPublisher.id", "assistantPublisher.fullName", "assistantPublisher.nickname"])
+            .orderBy("parts.orderIndex", "ASC");
+    }
     async getOrGenerateMonthSchedules(congregationId, year, month) {
         const startDate = (0, dayjs_1.default)(`${year}-${String(month).padStart(2, '0')}-01`).startOf('month');
         const endDate = startDate.endOf('month');
@@ -33,29 +57,13 @@ class MidweekScheduleService {
             },
             relations: ["parts"]
         });
-        const existingSchedules = await midweekScheduleRepository_1.midweekScheduleRepository.find({
-            where: {
-                congregation_id: congregationId,
-                weekDate: (0, typeorm_1.Between)(firstDayRange, lastDayRange)
-            },
-            relations: [
-                "chairman",
-                "openingPrayer",
-                "closingPrayer",
-                "auxCounselor1",
-                "auxCounselor2",
-                "cbsConductor",
-                "cbsReader",
-                "parts",
-                "parts.assignedPublisher",
-                "parts.assistantPublisher"
-            ],
-            order: {
-                parts: {
-                    orderIndex: "ASC"
-                }
-            }
-        });
+        const existingSchedules = await this.createScheduleWithMinimalPublishersQuery()
+            .where("schedule.congregation_id = :congregationId", { congregationId })
+            .andWhere("schedule.weekDate BETWEEN :firstDayRange AND :lastDayRange", {
+            firstDayRange,
+            lastDayRange
+        })
+            .getMany();
         const existingMap = new Map();
         existingSchedules.forEach(s => {
             if (s.parts) {
@@ -174,26 +182,10 @@ class MidweekScheduleService {
         });
     }
     async getScheduleById(scheduleId, congregationId) {
-        const schedule = await midweekScheduleRepository_1.midweekScheduleRepository.findOne({
-            where: { id: scheduleId, congregation_id: congregationId },
-            relations: [
-                "chairman",
-                "openingPrayer",
-                "closingPrayer",
-                "auxCounselor1",
-                "auxCounselor2",
-                "cbsConductor",
-                "cbsReader",
-                "parts",
-                "parts.assignedPublisher",
-                "parts.assistantPublisher"
-            ],
-            order: {
-                parts: {
-                    orderIndex: "ASC"
-                }
-            }
-        });
+        const schedule = await this.createScheduleWithMinimalPublishersQuery()
+            .where("schedule.id = :scheduleId", { scheduleId })
+            .andWhere("schedule.congregation_id = :congregationId", { congregationId })
+            .getOne();
         if (!schedule) {
             throw new Error("Programação não encontrada.");
         }
