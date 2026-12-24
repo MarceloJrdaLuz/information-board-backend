@@ -2,6 +2,7 @@ import { XMLParser } from "fast-xml-parser";
 import { AppDataSource } from "../../data-source";
 import { MidweekPartType, MidweekSection, MidweekWorkbookPart } from "../../entities/MidweekWorkbookPart";
 import { MidweekWorkbookWeek } from "../../entities/MidweekWorkbookWeek";
+import { clearWorkbookWeeksCache } from "./MidweekScheduleService";
 
 export class MidweekXmlParserService {
     private parser: XMLParser;
@@ -230,6 +231,10 @@ export class MidweekXmlParserService {
             });
 
             importedWeeksCount++;
+        }
+
+        if (importedWeeksCount > 0) {
+            clearWorkbookWeeksCache();
         }
 
         return {

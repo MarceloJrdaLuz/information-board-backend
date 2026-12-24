@@ -18,6 +18,13 @@ dayjs.extend(isoWeek);
 dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
 
+const WORKBOOK_WEEKS_CACHE_TTL_MS = 30 * 60 * 1000;
+const workbookWeeksCache = new Map<string, { weeks: MidweekWorkbookWeek[]; expiresAt: number }>();
+
+export function clearWorkbookWeeksCache() {
+    workbookWeeksCache.clear();
+}
+
 export class MidweekScheduleService {
     private createScheduleWithMinimalPublishersQuery() {
         return midweekScheduleRepository
@@ -51,12 +58,25 @@ export class MidweekScheduleService {
         const firstDayRange = startDate.subtract(7, 'day').format('YYYY-MM-DD');
         const lastDayRange = endDate.add(7, 'day').format('YYYY-MM-DD');
 
-        const workbookWeeks = await midweekWorkbookWeekRepository.find({
-            where: {
-                weekDate: Between(firstDayRange, lastDayRange)
-            },
-            relations: ["parts"]
-        });
+        const cacheKey = `${firstDayRange}:${lastDayRange}`;
+        const now = Date.now();
+        const cachedWorkbook = workbookWeeksCache.get(cacheKey);
+        let workbookWeeks: MidweekWorkbookWeek[];
+
+        if (cachedWorkbook && cachedWorkbook.expiresAt > now) {
+            workbookWeeks = cachedWorkbook.weeks;
+        } else {
+            workbookWeeks = await midweekWorkbookWeekRepository.find({
+                where: {
+                    weekDate: Between(firstDayRange, lastDayRange)
+                },
+                relations: ["parts"]
+            });
+            workbookWeeksCache.set(cacheKey, {
+                weeks: workbookWeeks,
+                expiresAt: now + WORKBOOK_WEEKS_CACHE_TTL_MS
+            });
+        }
 
         const existingSchedules = await this.createScheduleWithMinimalPublishersQuery()
             .where("schedule.congregation_id = :congregationId", { congregationId })

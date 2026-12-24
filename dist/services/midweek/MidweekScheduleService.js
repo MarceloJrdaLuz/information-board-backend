@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MidweekScheduleService = void 0;
+exports.MidweekScheduleService = exports.clearWorkbookWeeksCache = void 0;
 const dayjs_1 = __importDefault(require("dayjs"));
 const isoWeek_1 = __importDefault(require("dayjs/plugin/isoWeek"));
 const isSameOrAfter_1 = __importDefault(require("dayjs/plugin/isSameOrAfter"));
@@ -21,6 +21,12 @@ const specialEventRepository_1 = require("../../repositories/specialEventReposit
 dayjs_1.default.extend(isoWeek_1.default);
 dayjs_1.default.extend(isSameOrBefore_1.default);
 dayjs_1.default.extend(isSameOrAfter_1.default);
+const WORKBOOK_WEEKS_CACHE_TTL_MS = 30 * 60 * 1000;
+const workbookWeeksCache = new Map();
+function clearWorkbookWeeksCache() {
+    workbookWeeksCache.clear();
+}
+exports.clearWorkbookWeeksCache = clearWorkbookWeeksCache;
 class MidweekScheduleService {
     createScheduleWithMinimalPublishersQuery() {
         return midweekScheduleRepository_1.midweekScheduleRepository
@@ -51,12 +57,25 @@ class MidweekScheduleService {
         const endDate = startDate.endOf('month');
         const firstDayRange = startDate.subtract(7, 'day').format('YYYY-MM-DD');
         const lastDayRange = endDate.add(7, 'day').format('YYYY-MM-DD');
-        const workbookWeeks = await midweekWorkbookWeekRepository_1.midweekWorkbookWeekRepository.find({
-            where: {
-                weekDate: (0, typeorm_1.Between)(firstDayRange, lastDayRange)
-            },
-            relations: ["parts"]
-        });
+        const cacheKey = `${firstDayRange}:${lastDayRange}`;
+        const now = Date.now();
+        const cachedWorkbook = workbookWeeksCache.get(cacheKey);
+        let workbookWeeks;
+        if (cachedWorkbook && cachedWorkbook.expiresAt > now) {
+            workbookWeeks = cachedWorkbook.weeks;
+        }
+        else {
+            workbookWeeks = await midweekWorkbookWeekRepository_1.midweekWorkbookWeekRepository.find({
+                where: {
+                    weekDate: (0, typeorm_1.Between)(firstDayRange, lastDayRange)
+                },
+                relations: ["parts"]
+            });
+            workbookWeeksCache.set(cacheKey, {
+                weeks: workbookWeeks,
+                expiresAt: now + WORKBOOK_WEEKS_CACHE_TTL_MS
+            });
+        }
         const existingSchedules = await this.createScheduleWithMinimalPublishersQuery()
             .where("schedule.congregation_id = :congregationId", { congregationId })
             .andWhere("schedule.weekDate BETWEEN :firstDayRange AND :lastDayRange", {
