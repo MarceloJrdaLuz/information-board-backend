@@ -104,6 +104,7 @@ export class MidweekScheduleService {
 
             if (existingMap.has(wbWeek.weekDate)) {
                 const existing = existingMap.get(wbWeek.weekDate)!;
+                await this.syncMissingMinistryTeachingParts(existing, wbWeek);
                 if (isWeekInMonth) {
                     schedulesToReturn.push(existing);
                 }
@@ -163,6 +164,82 @@ export class MidweekScheduleService {
         }
 
         return schedulesToReturn.sort((a, b) => a.weekDate.localeCompare(b.weekDate));
+    }
+
+    private async syncMissingMinistryTeachingParts(
+        schedule: MidweekSchedule,
+        wbWeek: MidweekWorkbookWeek
+    ): Promise<void> {
+        const teachingWbParts = (wbWeek.parts || []).filter(
+            wp => wp.section === MidweekSection.MINISTRY && wp.partType === MidweekPartType.TALK
+        );
+        if (teachingWbParts.length === 0) return;
+
+        const existingParts = schedule.parts || [];
+        const roomsInSchedule: MidweekRoom[] = [MidweekRoom.MAIN];
+        if (existingParts.some(p => p.room === MidweekRoom.AUXILIARY_1)) {
+            roomsInSchedule.push(MidweekRoom.AUXILIARY_1);
+        }
+        if (existingParts.some(p => p.room === MidweekRoom.AUXILIARY_2)) {
+            roomsInSchedule.push(MidweekRoom.AUXILIARY_2);
+        }
+
+        const newPartsToSave: MidweekMeetingPart[] = [];
+        const partsToShift: MidweekMeetingPart[] = [];
+
+        for (const room of roomsInSchedule) {
+            const roomParts = existingParts.filter(p => p.room === room);
+            for (const wp of teachingWbParts) {
+                const alreadyExists = roomParts.some(
+                    p =>
+                        p.workbook_part_id === wp.id ||
+                        (p.section === MidweekSection.MINISTRY &&
+                            p.partType === MidweekPartType.TALK &&
+                            p.title.trim().toLowerCase() === wp.title.trim().toLowerCase())
+                );
+                if (alreadyExists) continue;
+
+                for (const ep of roomParts) {
+                    if (ep.section === MidweekSection.MINISTRY && (ep.orderIndex ?? 0) >= wp.orderIndex) {
+                        ep.orderIndex = (ep.orderIndex ?? 0) + 1;
+                        if (!partsToShift.includes(ep)) {
+                            partsToShift.push(ep);
+                        }
+                    }
+                }
+
+                const mp = new MidweekMeetingPart();
+                mp.schedule_id = schedule.id;
+                mp.workbook_part_id = wp.id;
+                mp.section = wp.section;
+                mp.partType = wp.partType;
+                mp.title = wp.title;
+                mp.sourceMaterial = wp.sourceMaterial;
+                mp.timeMinutes = wp.timeMinutes;
+                mp.lessonNumber = wp.lessonNumber;
+                mp.studyPoint = wp.studyPoint;
+                mp.studyPointDescription = wp.studyPointDescription;
+                mp.brochure = wp.brochure;
+                mp.requiresAssistant = wp.requiresAssistant;
+                mp.method = wp.method;
+                mp.prompts = wp.prompts;
+                mp.orderIndex = wp.orderIndex;
+                mp.room = room;
+                mp.isActive = true;
+                mp.isCompleted = false;
+                newPartsToSave.push(mp);
+            }
+        }
+
+        if (partsToShift.length > 0) {
+            await midweekMeetingPartRepository.save(partsToShift);
+        }
+        if (newPartsToSave.length > 0) {
+            const savedNewParts = await midweekMeetingPartRepository.save(newPartsToSave);
+            schedule.parts = [...existingParts, ...savedNewParts].sort(
+                (a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0)
+            );
+        }
     }
 
     async instantiateScheduleFromWorkbook(congregationId: string, wbWeek: MidweekWorkbookWeek): Promise<MidweekSchedule> {

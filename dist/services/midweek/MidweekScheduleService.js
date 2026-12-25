@@ -97,6 +97,7 @@ class MidweekScheduleService {
             const isWeekInMonth = weekStart.isSameOrBefore(endDate) && weekEnd.isSameOrAfter(startDate);
             if (existingMap.has(wbWeek.weekDate)) {
                 const existing = existingMap.get(wbWeek.weekDate);
+                await this.syncMissingMinistryTeachingParts(existing, wbWeek);
                 if (isWeekInMonth) {
                     schedulesToReturn.push(existing);
                 }
@@ -153,6 +154,68 @@ class MidweekScheduleService {
             console.error("Erro ao sincronizar eventos especiais em MidweekScheduleService:", error);
         }
         return schedulesToReturn.sort((a, b) => a.weekDate.localeCompare(b.weekDate));
+    }
+    async syncMissingMinistryTeachingParts(schedule, wbWeek) {
+        var _a, _b;
+        const teachingWbParts = (wbWeek.parts || []).filter(wp => wp.section === MidweekWorkbookPart_1.MidweekSection.MINISTRY && wp.partType === MidweekWorkbookPart_1.MidweekPartType.TALK);
+        if (teachingWbParts.length === 0)
+            return;
+        const existingParts = schedule.parts || [];
+        const roomsInSchedule = [MidweekMeetingPart_1.MidweekRoom.MAIN];
+        if (existingParts.some(p => p.room === MidweekMeetingPart_1.MidweekRoom.AUXILIARY_1)) {
+            roomsInSchedule.push(MidweekMeetingPart_1.MidweekRoom.AUXILIARY_1);
+        }
+        if (existingParts.some(p => p.room === MidweekMeetingPart_1.MidweekRoom.AUXILIARY_2)) {
+            roomsInSchedule.push(MidweekMeetingPart_1.MidweekRoom.AUXILIARY_2);
+        }
+        const newPartsToSave = [];
+        const partsToShift = [];
+        for (const room of roomsInSchedule) {
+            const roomParts = existingParts.filter(p => p.room === room);
+            for (const wp of teachingWbParts) {
+                const alreadyExists = roomParts.some(p => p.workbook_part_id === wp.id ||
+                    (p.section === MidweekWorkbookPart_1.MidweekSection.MINISTRY &&
+                        p.partType === MidweekWorkbookPart_1.MidweekPartType.TALK &&
+                        p.title.trim().toLowerCase() === wp.title.trim().toLowerCase()));
+                if (alreadyExists)
+                    continue;
+                for (const ep of roomParts) {
+                    if (ep.section === MidweekWorkbookPart_1.MidweekSection.MINISTRY && ((_a = ep.orderIndex) !== null && _a !== void 0 ? _a : 0) >= wp.orderIndex) {
+                        ep.orderIndex = ((_b = ep.orderIndex) !== null && _b !== void 0 ? _b : 0) + 1;
+                        if (!partsToShift.includes(ep)) {
+                            partsToShift.push(ep);
+                        }
+                    }
+                }
+                const mp = new MidweekMeetingPart_1.MidweekMeetingPart();
+                mp.schedule_id = schedule.id;
+                mp.workbook_part_id = wp.id;
+                mp.section = wp.section;
+                mp.partType = wp.partType;
+                mp.title = wp.title;
+                mp.sourceMaterial = wp.sourceMaterial;
+                mp.timeMinutes = wp.timeMinutes;
+                mp.lessonNumber = wp.lessonNumber;
+                mp.studyPoint = wp.studyPoint;
+                mp.studyPointDescription = wp.studyPointDescription;
+                mp.brochure = wp.brochure;
+                mp.requiresAssistant = wp.requiresAssistant;
+                mp.method = wp.method;
+                mp.prompts = wp.prompts;
+                mp.orderIndex = wp.orderIndex;
+                mp.room = room;
+                mp.isActive = true;
+                mp.isCompleted = false;
+                newPartsToSave.push(mp);
+            }
+        }
+        if (partsToShift.length > 0) {
+            await midweekMeetingPartRepository_1.midweekMeetingPartRepository.save(partsToShift);
+        }
+        if (newPartsToSave.length > 0) {
+            const savedNewParts = await midweekMeetingPartRepository_1.midweekMeetingPartRepository.save(newPartsToSave);
+            schedule.parts = [...existingParts, ...savedNewParts].sort((a, b) => { var _a, _b; return ((_a = a.orderIndex) !== null && _a !== void 0 ? _a : 0) - ((_b = b.orderIndex) !== null && _b !== void 0 ? _b : 0); });
+        }
     }
     async instantiateScheduleFromWorkbook(congregationId, wbWeek) {
         return await data_source_1.AppDataSource.transaction(async (manager) => {

@@ -124,6 +124,23 @@ export class MidweekXmlParserService {
 
                 const assignTypes = weekData.StudentAssignTypes || {};
 
+                for (const teachingKey of ["Teaching", "Teaching2"] as const) {
+                    const teaching = studentSource ? studentSource[teachingKey] : null;
+                    if (teaching && teaching["@_Included"] === "1") {
+                        const teachingPart = new MidweekWorkbookPart();
+                        teachingPart.workbook_week_id = savedWeek.id;
+                        teachingPart.section = MidweekSection.MINISTRY;
+                        teachingPart.partType = MidweekPartType.TALK;
+                        teachingPart.title = teaching.DiscussionVideoTheme || "Faça Seu Melhor no Ministério";
+                        teachingPart.sourceMaterial = teaching.SourceMaterial || null;
+                        teachingPart.timeMinutes = teaching["@_Time"] ? parseInt(teaching["@_Time"], 10) : 2;
+                        teachingPart.method = "Discurso";
+                        teachingPart.requiresAssistant = false;
+                        teachingPart.orderIndex = order++;
+                        partsToInsert.push(teachingPart);
+                    }
+                }
+
                 for (let i = 1; i <= 4; i++) {
                     const matKey = `StudentTalk${i}Material`;
                     const typeKey = `StudentTalk${i}Type`;
