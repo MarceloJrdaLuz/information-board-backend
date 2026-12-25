@@ -5,6 +5,7 @@ const fast_xml_parser_1 = require("fast-xml-parser");
 const data_source_1 = require("../../data-source");
 const MidweekWorkbookPart_1 = require("../../entities/MidweekWorkbookPart");
 const MidweekWorkbookWeek_1 = require("../../entities/MidweekWorkbookWeek");
+const MidweekScheduleService_1 = require("./MidweekScheduleService");
 class MidweekXmlParserService {
     constructor() {
         this.parser = new fast_xml_parser_1.XMLParser({
@@ -197,6 +198,9 @@ class MidweekXmlParserService {
                 }
             });
             importedWeeksCount++;
+        }
+        if (importedWeeksCount > 0) {
+            (0, MidweekScheduleService_1.clearWorkbookWeeksCache)();
         }
         return {
             importedWeeks: importedWeeksCount,
