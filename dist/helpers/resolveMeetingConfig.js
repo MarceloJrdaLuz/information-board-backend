@@ -3,8 +3,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.resolveMeetingConfigForDate = void 0;
+exports.isDateMatchingPublicMeetingDay = exports.resolveMeetingConfigForDate = void 0;
 const dayjs_1 = __importDefault(require("dayjs"));
+const isoWeek_1 = __importDefault(require("dayjs/plugin/isoWeek"));
+dayjs_1.default.extend(isoWeek_1.default);
+const enumWeekDays_1 = require("../types/enumWeekDays");
 /**
  * Resolves the active meeting days and hours for a congregation on a specific date.
  * Uses the latest history entry whose effectiveFrom <= targetDate; otherwise falls
@@ -57,3 +60,18 @@ function resolveMeetingConfigForDate(congregation, targetDate) {
     };
 }
 exports.resolveMeetingConfigForDate = resolveMeetingConfigForDate;
+const PUBLIC_DAY_ISO_MAP = {
+    [enumWeekDays_1.EndweekDays.SABADO]: 6,
+    [enumWeekDays_1.EndweekDays.DOMINGO]: 7,
+};
+function isDateMatchingPublicMeetingDay(congregation, date) {
+    if (!congregation)
+        return true;
+    const d = (0, dayjs_1.default)(date);
+    const resolved = resolveMeetingConfigForDate(congregation, d.endOf("isoWeek"));
+    if (!resolved.dayMeetingPublic)
+        return true;
+    const targetIsoDay = PUBLIC_DAY_ISO_MAP[resolved.dayMeetingPublic];
+    return targetIsoDay ? d.isoWeekday() === targetIsoDay : true;
+}
+exports.isDateMatchingPublicMeetingDay = isDateMatchingPublicMeetingDay;

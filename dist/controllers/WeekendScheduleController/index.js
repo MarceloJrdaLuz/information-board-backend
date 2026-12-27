@@ -344,7 +344,7 @@ class WeekendScheduleController {
                 schedulesToKeep.push(ws);
             }
         }
-        schedules = schedulesToKeep;
+        schedules = schedulesToKeep.filter(ws => (0, resolveMeetingConfig_1.isDateMatchingPublicMeetingDay)(congregation, ws.date));
         schedules.sort((a, b) => a.date.localeCompare(b.date));
         return res.json(schedules);
     }
@@ -473,7 +473,9 @@ class WeekendScheduleController {
             order: { weekDate: "ASC" }
         });
         const today = (0, moment_1.default)();
-        const mapped = schedules.map(s => {
+        const mapped = schedules
+            .filter(s => (0, resolveMeetingConfig_1.isDateMatchingPublicMeetingDay)(congregation, s.date))
+            .map(s => {
             var _a;
             const date = (0, moment_1.default)(s.date, "YYYY-MM-DD");
             const month = months_1.monthNames[date.month()];

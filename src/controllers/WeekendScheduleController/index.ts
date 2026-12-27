@@ -7,7 +7,7 @@ import { WeekendSchedule } from "../../entities/WeekendSchedule"
 import { normalize } from "../../functions/normalize"
 import { BadRequestError, NotFoundError } from "../../helpers/api-errors"
 import { filterExternalTalksForWeekend, isCurrentWeekend } from "../../helpers/handleWeekend"
-import { resolveMeetingConfigForDate } from "../../helpers/resolveMeetingConfig"
+import { isDateMatchingPublicMeetingDay, resolveMeetingConfigForDate } from "../../helpers/resolveMeetingConfig"
 import { messageErrors } from "../../helpers/messageErrors"
 import { monthNames } from "../../helpers/months"
 import { congregationRepository } from "../../repositories/congregationRepository"
@@ -398,7 +398,7 @@ class WeekendScheduleController {
       }
     }
 
-    schedules = schedulesToKeep;
+    schedules = schedulesToKeep.filter(ws => isDateMatchingPublicMeetingDay(congregation, ws.date));
     schedules.sort((a, b) => a.date.localeCompare(b.date))
     return res.json(schedules)
   }
@@ -540,7 +540,9 @@ class WeekendScheduleController {
 
     const today = moment()
 
-    const mapped = schedules.map(s => {
+    const mapped = schedules
+      .filter(s => isDateMatchingPublicMeetingDay(congregation, s.date))
+      .map(s => {
       const date = moment(s.date, "YYYY-MM-DD")
       const month = monthNames[date.month()]
       const externals = filterExternalTalksForWeekend(externalTalks, s.date);

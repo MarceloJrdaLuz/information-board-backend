@@ -17,6 +17,7 @@ import { weekendScheduleRepository } from "../../repositories/weekendScheduleRep
 import { getAffectedWeekendDates } from "../SpecialEventController"
 import { PrivilegeCode } from "../../types/privileges"
 import { hasPrivilege } from "../../helpers/publisherPrivilegeHelper"
+import { isDateMatchingPublicMeetingDay, resolveMeetingConfigForDate } from "../../helpers/resolveMeetingConfig"
 
 class FormDataController {
     async getFormData(req: Request, res: Response) {
@@ -183,7 +184,8 @@ class FormDataController {
                     })
 
                     const mainCongregation = await congregationRepository.findOne({
-                        where: { id: userReq?.congregation.id }
+                        where: { id: userReq?.congregation.id },
+                        relations: ["meetingScheduleHistory"]
                     })
 
                     // Sincroniza e garante reconhecimento de eventos especiais no fim de semana
@@ -198,7 +200,7 @@ class FormDataController {
                             se.startDate,
                             se.endDate,
                             se.affectsWholeWeek,
-                            mainCongregation?.dayMeetingPublic
+                            resolveMeetingConfigForDate(mainCongregation, se.startDate).dayMeetingPublic
                         )
 
                         for (const date of dates) {
@@ -281,7 +283,11 @@ class FormDataController {
                         select: ["weekDate", "watchtowerStudyTheme"]
                     })
 
-                    return res.json({ speakers, talks, congregations, readers, chairmans, weekendSchedules, workbookWeeks })
+                    const filteredWeekendSchedules = weekendSchedules.filter(ws =>
+                        isDateMatchingPublicMeetingDay(mainCongregation, ws.date)
+                    )
+
+                    return res.json({ speakers, talks, congregations, readers, chairmans, weekendSchedules: filteredWeekendSchedules, workbookWeeks })
 
                 }
 

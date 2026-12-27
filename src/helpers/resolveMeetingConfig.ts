@@ -1,5 +1,8 @@
 import dayjs from "dayjs";
+import isoWeek from "dayjs/plugin/isoWeek";
 import { Congregation } from "../entities/Congregation";
+
+dayjs.extend(isoWeek);
 import { CongregationMeetingScheduleHistory } from "../entities/CongregationMeetingScheduleHistory";
 import { EndweekDays, MidweekDays } from "../types/enumWeekDays";
 
@@ -83,4 +86,21 @@ export function resolveMeetingConfigForDate(
         hourMeetingPublic:
             activeEntry.hourMeetingPublic ?? congregation.hourMeetingPublic,
     };
+}
+
+const PUBLIC_DAY_ISO_MAP: Record<EndweekDays, number> = {
+    [EndweekDays.SABADO]: 6,
+    [EndweekDays.DOMINGO]: 7,
+};
+
+export function isDateMatchingPublicMeetingDay(
+    congregation: CongregationWithHistory | null | undefined,
+    date: string | Date | dayjs.Dayjs
+): boolean {
+    if (!congregation) return true;
+    const d = dayjs(date);
+    const resolved = resolveMeetingConfigForDate(congregation, d.endOf("isoWeek"));
+    if (!resolved.dayMeetingPublic) return true;
+    const targetIsoDay = PUBLIC_DAY_ISO_MAP[resolved.dayMeetingPublic];
+    return targetIsoDay ? d.isoWeekday() === targetIsoDay : true;
 }
