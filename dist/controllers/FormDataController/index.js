@@ -18,6 +18,7 @@ const weekendScheduleRepository_1 = require("../../repositories/weekendScheduleR
 const SpecialEventController_1 = require("../SpecialEventController");
 const privileges_1 = require("../../types/privileges");
 const publisherPrivilegeHelper_1 = require("../../helpers/publisherPrivilegeHelper");
+const resolveMeetingConfig_1 = require("../../helpers/resolveMeetingConfig");
 class FormDataController {
     async getFormData(req, res) {
         const requestUser = await (0, permissions_1.decoder)(req);
@@ -146,7 +147,8 @@ class FormDataController {
                         }
                     });
                     const mainCongregation = await congregationRepository_1.congregationRepository.findOne({
-                        where: { id: userReq === null || userReq === void 0 ? void 0 : userReq.congregation.id }
+                        where: { id: userReq === null || userReq === void 0 ? void 0 : userReq.congregation.id },
+                        relations: ["meetingScheduleHistory"]
                     });
                     // Sincroniza e garante reconhecimento de eventos especiais no fim de semana
                     const specialEvents = await specialEventRepository_1.specialEventRepository.find({
@@ -155,7 +157,7 @@ class FormDataController {
                         }
                     });
                     for (const se of specialEvents) {
-                        const dates = (0, SpecialEventController_1.getAffectedWeekendDates)(se.startDate, se.endDate, se.affectsWholeWeek, mainCongregation === null || mainCongregation === void 0 ? void 0 : mainCongregation.dayMeetingPublic);
+                        const dates = (0, SpecialEventController_1.getAffectedWeekendDates)(se.startDate, se.endDate, se.affectsWholeWeek, (0, resolveMeetingConfig_1.resolveMeetingConfigForDate)(mainCongregation, se.startDate).dayMeetingPublic);
                         for (const date of dates) {
                             let ws = weekendSchedules.find(s => s.date === date);
                             if (ws) {
@@ -235,7 +237,8 @@ class FormDataController {
                     const workbookWeeks = await midweekWorkbookWeekRepository_1.midweekWorkbookWeekRepository.find({
                         select: ["weekDate", "watchtowerStudyTheme"]
                     });
-                    return res.json({ speakers, talks, congregations, readers, chairmans, weekendSchedules, workbookWeeks });
+                    const filteredWeekendSchedules = weekendSchedules.filter(ws => (0, resolveMeetingConfig_1.isDateMatchingPublicMeetingDay)(mainCongregation, ws.date));
+                    return res.json({ speakers, talks, congregations, readers, chairmans, weekendSchedules: filteredWeekendSchedules, workbookWeeks });
                 }
                 case "hospitalityGroup": {
                     const publishers = await publisherRepository_1.publisherRepository.find({
