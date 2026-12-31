@@ -13,6 +13,7 @@ const api_errors_1 = require("../../helpers/api-errors");
 const messageErrors_1 = require("../../helpers/messageErrors");
 const permissions_1 = require("../../middlewares/permissions");
 const congregationRepository_1 = require("../../repositories/congregationRepository");
+const passkeyCredentialRepository_1 = require("../../repositories/passkeyCredentialRepository");
 const publisherRepository_1 = require("../../repositories/publisherRepository");
 const roleRepository_1 = require("../../repositories/roleRepository");
 const userRepository_1 = require("../../repositories/userRepository");
@@ -79,7 +80,12 @@ class UserController {
             expiresIn: '30d'
         });
         const { password: _, ...userLogin } = foundUser;
+        const passkeyCount = await passkeyCredentialRepository_1.passkeyCredentialRepository.count({
+            where: { userId: foundUser.id }
+        });
         return res.json({
+            ok: true,
+            hasPasskey: passkeyCount > 0,
             user: userLogin,
             token
         });

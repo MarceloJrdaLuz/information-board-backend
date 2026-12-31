@@ -10,6 +10,7 @@ import { BadRequestError, NotFoundError, UnauthorizedError } from "../../helpers
 import { messageErrors } from "../../helpers/messageErrors"
 import { decoder } from "../../middlewares/permissions"
 import { congregationRepository } from "../../repositories/congregationRepository"
+import { passkeyCredentialRepository } from "../../repositories/passkeyCredentialRepository"
 import { publisherRepository } from "../../repositories/publisherRepository"
 import { roleRepository } from "../../repositories/roleRepository"
 import { userRepository } from "../../repositories/userRepository"
@@ -97,7 +98,13 @@ class UserController {
 
         const { password: _, ...userLogin } = foundUser
 
+        const passkeyCount = await passkeyCredentialRepository.count({
+            where: { userId: foundUser.id }
+        })
+
         return res.json({
+            ok: true,
+            hasPasskey: passkeyCount > 0,
             user: userLogin,
             token
         })
